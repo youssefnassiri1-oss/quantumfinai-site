@@ -51,6 +51,12 @@ const tsWait = setInterval(() => {
   else if (++tsTries > 60) clearInterval(tsWait);
 }, 300);
 
+// Start the one-time device check (WebRTC/network signals) as soon as the visitor
+// allows it, so the sign-up submit does not wait on collection.
+document.getElementById('device-consent').addEventListener('change', e => {
+  if (e.target.checked && !window.__qfDev) window.__qfDev = signupDevice();
+});
+
 let S = JSON.parse(localStorage.getItem('qf_s') || 'null');
 let ADMIN = false;
 let WD_BALANCE = 0, WD_ROWS = [];
@@ -108,7 +114,7 @@ const rpc = (n, b) => api('rpc/' + n, 'POST', b || {});
 let mode = 'signup';
 const authForm = document.getElementById('signup');
 const formMsg = document.getElementById('formmsg');
-const say = (t, ok) => { formMsg.style.color = ok ? '#86efac' : '#fca5a5'; formMsg.textContent = t; };
+const say = (t, ok) => { formMsg.style.color = ok ? '#67e8f9' : '#fca5a5'; formMsg.textContent = t; };
 
 // Warm the sign-up function and its CORS preflight as soon as the visitor reaches the form,
 // so a cold start does not hit the click itself.
@@ -156,7 +162,7 @@ authForm.addEventListener('submit', async e => {
   say('One moment…', true);
   try {
     if (mode === 'signup') {
-      const dev = await signupDevice();
+      const dev = await (window.__qfDev || signupDevice());
       const abort = new AbortController();
       const slowTimer = setTimeout(() => abort.abort(), 30000);
       let sr;
@@ -1138,13 +1144,13 @@ function animateValue(el, endVal, duration = 800) {
       if (p.x < 0 || p.x > w) p.vx *= -1;
       if (p.y < 0 || p.y > h) p.vy *= -1;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832);
-      ctx.fillStyle = p.g ? '#f0b90b' : '#4ade80'; ctx.fill();
+      ctx.fillStyle = p.g ? '#22d3ee' : '#22d3ee'; ctx.fill();
       for (let j = i + 1; j < parts.length; j++) {
         const q = parts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
-        if (d < 130) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = `rgba(74,222,128,${(1 - d / 130) * .28})`; ctx.lineWidth = 1; ctx.stroke(); }
+        if (d < 130) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = `rgba(34,211,238,${(1 - d / 130) * .28})`; ctx.lineWidth = 1; ctx.stroke(); }
       }
       const md = Math.hypot(p.x - m.x, p.y - m.y);
-      if (md < 160) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(m.x, m.y); ctx.strokeStyle = `rgba(163,230,53,${(1 - md / 160) * .5})`; ctx.stroke(); }
+      if (md < 160) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(m.x, m.y); ctx.strokeStyle = `rgba(139,92,246,${(1 - md / 160) * .5})`; ctx.stroke(); }
     }
     raf = requestAnimationFrame(step);
   }
@@ -1304,7 +1310,7 @@ document.getElementById('wdform').onsubmit=async e=>{
 };
 document.addEventListener('click',e=>{const card=e.target.closest('[data-payout]');if(!card)return;const method=card.dataset.payout;if(!S){document.getElementById('account').scrollIntoView({behavior:'smooth'});toast('Sign in to request a withdrawal.');return;}document.querySelector('[data-t="d-wd"]').click();document.getElementById('wdm').value=method;updateWithdrawalFields();document.getElementById('d-wd').scrollIntoView({behavior:'smooth'});});
 function withdrawalRecipient(w){try{const d=JSON.parse(w.destination);return {recipient:d.recipient||'',region:d.region||''};}catch(_){return {recipient:w.destination||'',region:''};}}
-function renderWithdrawalTable(rows){const heads=['Reference','Requested','Member ID','Method','Points','USD','Recipient','Region','Status','Note'];document.getElementById('wdtable').innerHTML='<table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr>'+heads.map(h=>'<th style="padding:10px">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(w=>{const d=withdrawalRecipient(w);return '<tr>'+[w.id,when(w.created_at),w.user_id,w.method_code,w.points,(w.points/1000).toFixed(2),d.recipient,d.region,w.status,w.admin_note||''].map(c=>'<td style="padding:10px;border-top:1px solid #284438">'+esc(c)+'</td>').join('')+'</tr>';}).join('')+'</tbody></table><p class="note">Latest '+rows.length+' requests. CSV includes all statuses in this view. Refresh before paying.</p>';}
+function renderWithdrawalTable(rows){const heads=['Reference','Requested','Member ID','Method','Points','USD','Recipient','Region','Status','Note'];document.getElementById('wdtable').innerHTML='<table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr>'+heads.map(h=>'<th style="padding:10px">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(w=>{const d=withdrawalRecipient(w);return '<tr>'+[w.id,when(w.created_at),w.user_id,w.method_code,w.points,(w.points/1000).toFixed(2),d.recipient,d.region,w.status,w.admin_note||''].map(c=>'<td style="padding:10px;border-top:1px solid #2c3a6b">'+esc(c)+'</td>').join('')+'</tr>';}).join('')+'</tbody></table><p class="note">Latest '+rows.length+' requests. CSV includes all statuses in this view. Refresh before paying.</p>';}
 document.getElementById('wdrefresh').onclick=()=>loadAdmin();
 document.getElementById('wdexport').onclick=()=>{if(!ADMIN)return;const cell=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Reference','Requested UTC','Member ID','Method','Points','USD','Recipient','Region','Status','Note'],...WD_ROWS.map(w=>{const d=withdrawalRecipient(w);return [w.id,w.created_at,w.user_id,w.method_code,w.points,(w.points/1000).toFixed(2),d.recipient,d.region,w.status,w.admin_note||''];})];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='QuantumFinAI-withdrawals-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.QF = { rpc, api, toast, sfx, loadDash, loadAdmin, sendVerify, isSignedIn: () => !!S, isAdmin: () => !!ADMIN };
