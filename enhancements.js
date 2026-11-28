@@ -680,7 +680,7 @@
     const free = d.enabled !== false;
     document.querySelectorAll('#dtabs .tab[data-t="d-gami"], #dtabs .tab[data-t="d-ref"]').forEach(t => { t.hidden = !free; });
 
-    const lvl = d.current_level || { name: 'Beginner', color: '#93a89a', perks: '' };
+    const lvl = d.current_level || { name: 'Beginner', color: '#9aa6c7', perks: '' };
     const lp = document.getElementById('dw-level');
     if (lp) { lp.textContent = `${lvl.name} level`; lp.style.borderColor = lvl.color; lp.style.color = lvl.color; }
     set('dw-streak', `🔥 ${d.current_streak || 0}-day streak`);
