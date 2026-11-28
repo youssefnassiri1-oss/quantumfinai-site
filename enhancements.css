@@ -35,7 +35,7 @@
   padding: 28px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 19, 13, 0.72);
+  background: rgba(11, 16, 32, 0.72);
 }
 .live-head {
   display: flex;
@@ -410,7 +410,7 @@
 .dash-welcome-strip {
   max-width: 1100px;
   margin: 0 auto 18px;
-  background: linear-gradient(135deg, rgba(16, 26, 19, 0.96), rgba(14, 34, 21, 0.92));
+  background: linear-gradient(135deg, rgba(16, 23, 44, 0.96), rgba(20, 32, 68, 0.92));
   border: 1px solid var(--line2);
   border-radius: 20px;
   padding: 18px 22px;
