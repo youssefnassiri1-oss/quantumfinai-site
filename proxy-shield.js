@@ -107,10 +107,6 @@
       if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'UTC' &&
           new Date().getTimezoneOffset() === 0) flags.push('utc_timezone');
     } catch (e) {}
-    // Empty plugins/mimeTypes is normal on every mobile browser and on modern
-    // desktop Safari; only flag desktop browsers that should report a list.
-    var safariDesktop = /safari\//i.test(ua) && !/chrome|chromium|crios|edg|opr|android/i.test(ua);
-    if (!mobileUA && !safariDesktop && (navigator.plugins || []).length === 0 && (navigator.mimeTypes || []).length === 0) flags.push('no_plugins_mimetypes');
     if (/Firefox\/\d+/.test(ua) && !('RTCPeerConnection' in window) && !('mozRTCPeerConnection' in window))
       flags.push('firefox_no_webrtc'); // Tor Browser disables WebRTC
     if (screen.width === 1000 || screen.height === 1000) flags.push('screen_1000');
