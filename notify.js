@@ -139,4 +139,34 @@
     t.textContent = on ? 'Turn off browser alerts' : 'Turn on browser alerts'; document.getElementById('qf-pn-test').hidden = !on;
   }
   setInterval(card, 1500);
+  /* ---- first-visit / post-login invite to turn on browser alerts ---- */
+  function inviteDue() {
+    if (!pushOK || Notification.permission !== 'default') return false;
+    if (localStorage.getItem('qf_push_on')) return false;
+    var t = +localStorage.getItem('qf_pn_nope') || 0;
+    return Date.now() - t > 7 * 864e5;
+  }
+  function invite() {
+    if (document.getElementById('qf-inv') || !inviteDue()) return;
+    var el = document.createElement('div'); el.id = 'qf-inv'; el.className = 'qfn'; el.setAttribute('role', 'dialog');
+    var signed = !!sess();
+    el.innerHTML = '<button type="button" class="qfn-x" aria-label="Close">\u00d7</button><div class="qfn-row"><div class="qfn-coin">$</div><div><div class="qfn-k">Stay in the loop</div><div class="qfn-d" style="white-space:normal;font-size:14px;color:#fff">' + (signed ? 'Get a browser notification the moment an offer is credited, even when this tab is closed.' : 'Turn on alerts to be notified when your offers are credited. We will switch them on as soon as you sign in.') + '</div></div></div><div style="display:flex;gap:8px;margin-top:12px;position:relative"><button type="button" class="qfn-push" id="qf-inv-y" style="margin-top:0;color:#fff;border-color:#7c6cff;background:rgba(124,108,255,.35)">' + (signed ? 'Turn on alerts' : 'Yes, notify me') + '</button><button type="button" class="qfn-push" id="qf-inv-n" style="margin-top:0">Not now</button></div>';
+    box.appendChild(el);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+    function close() { el.classList.add('off'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }
+    el.querySelector('.qfn-x').onclick = function () { localStorage.setItem('qf_pn_nope', String(Date.now())); close(); };
+    el.querySelector('#qf-inv-n').onclick = function () { localStorage.setItem('qf_pn_nope', String(Date.now())); close(); };
+    el.querySelector('#qf-inv-y').onclick = async function () {
+      var b = this;
+      if (!sess()) { localStorage.setItem('qf_pn_want', '1'); b.textContent = 'Great, after sign-in'; setTimeout(close, 1800); return; }
+      b.textContent = '...'; var m = await enable(); localStorage.removeItem('qf_pn_want'); b.textContent = m; setTimeout(close, 2600);
+    };
+  }
+  var wasSigned = !!sess();
+  setTimeout(invite, 3500);
+  setInterval(function () {
+    var now = !!sess();
+    if (now && !wasSigned) { var o = document.getElementById('qf-inv'); if (o) o.remove(); setTimeout(invite, 1500); }
+    wasSigned = now;
+  }, 2000);
 })();
