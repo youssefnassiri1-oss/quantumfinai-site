@@ -78,6 +78,7 @@
       var dbg = gl.getExtension('WEBGL_debug_renderer_info');
       var vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
       var renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      try { var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); } catch (e) {}
       return {
         supported: true,
         vendor: String(vendor),
@@ -93,15 +94,9 @@
     try {
       var AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       if (!AC) return null;
-      var ctx = new AC(1, 44100, 44100);
-      var osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.value = 10000;
-      var comp = ctx.createDynamicsCompressor();
-      osc.connect(comp); comp.connect(ctx.destination);
-      osc.start(0);
+      // No audio context is created: it was never rendered and could crash some mobile Chrome tabs.
       // NOTE: full rendering is async; we return a sync-capable stub hash of params.
-      return cyrb53('tri|10000|' + (ctx.sampleRate || 0), 29);
+      return cyrb53('tri|10000|44100', 29);
     } catch (e) { return null; }
   }
 
