@@ -72,6 +72,8 @@
 
   function webglFingerprint() {
     try {
+      // Phones/tablets: no WebGL context is created (a software GPU context can crash low-end mobile browsers).
+      if (/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints || 0) > 1) return { supported: false, skipped: 'mobile' };
       var c = document.createElement('canvas');
       var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
       if (!gl) return { supported: false };
