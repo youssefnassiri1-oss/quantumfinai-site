@@ -104,7 +104,7 @@
       if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'UTC' &&
           new Date().getTimezoneOffset() === 0) flags.push('utc_timezone');
     } catch (e) {}
-    if ((navigator.plugins || []).length === 0 && (navigator.mimeTypes || []).length === 0) flags.push('no_plugins_mimetypes');
+    if (!/android|iphone|ipad|ipod|mobile/i.test(ua) && (navigator.plugins || []).length === 0 && (navigator.mimeTypes || []).length === 0) flags.push('no_plugins_mimetypes');
     if (/Firefox\/\d+/.test(ua) && !('RTCPeerConnection' in window) && !('mozRTCPeerConnection' in window))
       flags.push('firefox_no_webrtc'); // Tor Browser disables WebRTC
     if (screen.width === 1000 || screen.height === 1000) flags.push('screen_1000');
