@@ -41,7 +41,16 @@ const TSW = {};
 function tsRender(id) {
   if (TSW[id] !== undefined || !window.turnstile) return;
   const el = document.getElementById(id);
-  if (el) TSW[id] = turnstile.render(el, { sitekey: TS_KEY, theme: 'dark', 'expired-callback': () => say('The human check expired. Please tick it again.') });
+  if (el) {
+    try {
+      TSW[id] = turnstile.render(el, {
+        sitekey: TS_KEY, theme: 'dark', retry: 'auto', 'retry-interval': 4000, 'refresh-expired': 'auto',
+        'expired-callback': () => say('The human check expired. Please tick it again.'),
+        'timeout-callback': () => { say('The human check timed out. Please tick it again.'); tsReset(id); },
+        'error-callback': () => { say('Human check failed. Turn off VPN or content blocker, or open in Chrome, then tap the box again'); tsReset(id); return true; }
+      });
+    } catch (_) { say('Human check failed. Turn off VPN or content blocker, or open in Chrome, then tap the box again'); }
+  }
 }
 const tsToken = id => (window.turnstile && TSW[id] !== undefined) ? turnstile.getResponse(TSW[id]) : '';
 const tsReset = id => { if (window.turnstile && TSW[id] !== undefined) turnstile.reset(TSW[id]); };
@@ -54,7 +63,7 @@ const tsWait = setInterval(() => {
 // Start the one-time device check (WebRTC/network signals) as soon as the visitor
 // allows it, so the sign-up submit does not wait on collection.
 document.getElementById('device-consent').addEventListener('change', e => {
-  if (e.target.checked && !window.__qfDev) window.__qfDev = signupDevice();
+  if (e.target.checked && !window.__qfDev) setTimeout(() => { if (!window.__qfDev) window.__qfDev = signupDevice(); }, 350);
 });
 
 let S = JSON.parse(localStorage.getItem('qf_s') || 'null');
@@ -122,8 +131,7 @@ let signupWarmed = false;
 const warmSignup = () => {
   if (signupWarmed) return; signupWarmed = true;
   fetch(SB_URL + '/functions/v1/signup', { method: 'OPTIONS' }).catch(() => {});
-  // Start the WebRTC harvest early so it is done by the time the form is submitted.
-  try { if (window.ProxyShield && typeof window.ProxyShield.collect === 'function') window.ProxyShield.collect(); } catch (_) {}
+  // The WebRTC harvest no longer starts on this tap: it starts after the device-check box is ticked (below).
 };
 authForm.addEventListener('focusin', warmSignup, { once: true });
 document.getElementById('account').addEventListener('click', warmSignup, { once: true });
@@ -139,7 +147,7 @@ document.querySelectorAll('#account .tabs .tab').forEach(b => b.addEventListener
   document.getElementById('legal-consent').required = mode === 'signup';
   document.getElementById('device-row').style.display = mode === 'signup' ? 'flex' : 'none';
   authForm.pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  tsReset('tsauth');
+  if (mode === 'signup' && !tsToken('tsauth')) { /* widget already fresh: do not reset on a plain tap */ } else tsReset('tsauth');
 }));
 
 authForm.addEventListener('submit', async e => {
