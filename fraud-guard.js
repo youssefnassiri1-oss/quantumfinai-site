@@ -141,10 +141,11 @@
     // headless Chrome tells: tiny plugin list + webdriver + missing chrome object nuances
     var isHeadlessUA = /headless/i.test(nav.userAgent || '');
     if (isHeadlessUA) flags.push('headless_ua');
-    // touch-capable UA but zero touch points (or vice versa) = spoofing smell
+    // Mobile UA but zero touch points = spoofing smell. The reverse (a desktop
+    // UA WITH touch) is normal in 2026: Windows touch laptops, iPadOS Safari and
+    // Chrome's "Desktop site" mode on phones all report it - never flag that.
     var mobileUA = /android|iphone|ipad|mobile/i.test(nav.userAgent || '');
     if (mobileUA && (nav.maxTouchPoints === 0)) flags.push('mobile_ua_no_touch');
-    if (!mobileUA && (nav.maxTouchPoints || 0) > 2) flags.push('desktop_ua_many_touch');
     // phantomjs / selenium leftovers
     if (window._phantom || window.__phantomas || window.callPhantom) flags.push('phantom_artifact');
     if (document.documentElement && document.documentElement.getAttribute('selenium')) flags.push('selenium_attr');
@@ -153,7 +154,7 @@
 
   /* ---------- 3. behavior entropy (like the accelerometer stream) ---------- */
 
-  var behavior = { moves: 0, clicks: 0, keys: 0, scrolls: 0, firstTs: 0, lastTs: 0, dist: 0, _lx: null, _ly: null, _t0: 0 };
+  var behavior = { moves: 0, clicks: 0, keys: 0, scrolls: 0, taps: 0, touchMoves: 0, firstTs: 0, lastTs: 0, dist: 0, _lx: null, _ly: null, _t0: 0 };
 
   function armBehavior() {
     behavior._t0 = Date.now();
@@ -172,23 +173,38 @@
     function onClick() { behavior.clicks++; behavior.lastTs = Date.now(); }
     function onKey() { behavior.keys++; behavior.lastTs = Date.now(); }
     function onScroll() { behavior.scrolls++; behavior.lastTs = Date.now(); }
+    // On a phone the finger is the pointing device: taps and drags are the
+    // same human activity a mouse produces on a desktop.
+    function onTap() { behavior.taps++; behavior.lastTs = Date.now(); }
+    function onTouchMove() { behavior.touchMoves++; behavior.lastTs = Date.now(); }
     function cleanup() {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchstart', onTap);
+      window.removeEventListener('touchmove', onTouchMove);
     }
     window.addEventListener('mousemove', onMove, { passive: true });
     window.addEventListener('click', onClick, { passive: true });
     window.addEventListener('keydown', onKey, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchstart', onTap, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     behavior._cleanup = cleanup;
   }
 
   function collectBehavior() {
     var span = behavior.lastTs && behavior.firstTs ? (behavior.lastTs - behavior.firstTs) : 0;
+    // Device-specific reporting: mouse movement never fires on a touch-only
+    // device, so there the "clicks but zero movement" bot check is fed with
+    // touch activity instead. Scripted clicks synthesize no touchstart, so the
+    // check still catches click-bots on phones; desktops are unchanged.
+    var touchOnly = behavior.moves === 0 && (navigator.maxTouchPoints || 0) > 0;
     return {
-      mouseMoves: behavior.moves,
+      mouseMoves: touchOnly ? (behavior.taps + behavior.touchMoves) : behavior.moves,
+      touchTaps: behavior.taps,
+      touchMoves: behavior.touchMoves,
       clicks: behavior.clicks,
       keys: behavior.keys,
       scrolls: behavior.scrolls,
