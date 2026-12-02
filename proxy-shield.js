@@ -96,15 +96,21 @@
   function detectTor() {
     var flags = [];
     var ua = navigator.userAgent || '';
-    // Tor Browser letterboxing rounds viewport to multiples of 200x100 (often 1000x1000)
+    var mobileUA = /android|iphone|ipad|ipod|mobile/i.test(ua);
+    // Tor Browser letterboxing rounds viewport to multiples of 200x100 (often 1000x1000).
+    // Desktop-only marker: on phones a split-screen, DeX or foldable window can
+    // legitimately land on those step sizes.
     if (window.innerWidth === 1000 && window.innerHeight === 1000) flags.push('viewport_1000x1000');
-    else if (window.innerWidth % 200 === 0 && window.innerHeight % 100 === 0 &&
+    else if (!mobileUA && window.innerWidth % 200 === 0 && window.innerHeight % 100 === 0 &&
              window.innerWidth <= 1600 && screen.width > window.innerWidth) flags.push('letterbox_steps');
     try {
       if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'UTC' &&
           new Date().getTimezoneOffset() === 0) flags.push('utc_timezone');
     } catch (e) {}
-    if (!/android|iphone|ipad|ipod|mobile/i.test(ua) && (navigator.plugins || []).length === 0 && (navigator.mimeTypes || []).length === 0) flags.push('no_plugins_mimetypes');
+    // Empty plugins/mimeTypes is normal on every mobile browser and on modern
+    // desktop Safari; only flag desktop browsers that should report a list.
+    var safariDesktop = /safari\//i.test(ua) && !/chrome|chromium|crios|edg|opr|android/i.test(ua);
+    if (!mobileUA && !safariDesktop && (navigator.plugins || []).length === 0 && (navigator.mimeTypes || []).length === 0) flags.push('no_plugins_mimetypes');
     if (/Firefox\/\d+/.test(ua) && !('RTCPeerConnection' in window) && !('mozRTCPeerConnection' in window))
       flags.push('firefox_no_webrtc'); // Tor Browser disables WebRTC
     if (screen.width === 1000 || screen.height === 1000) flags.push('screen_1000');
@@ -152,10 +158,11 @@
     if (window._phantom || window.callPhantom || window.__phantomas) f.push('phantom');
     if (document.documentElement.getAttribute('selenium') !== null ||
         document.documentElement.getAttribute('webdriver') !== null) f.push('selenium_attr');
-    // desktop UA with touch, mobile UA without touch
+    // Mobile UA without touch = spoofing smell. A desktop UA WITH touch is
+    // normal (Windows touch laptops, iPadOS, Chrome "Desktop site" mode on
+    // phones), so it is never flagged.
     var mobileUA = /android|iphone|ipad|mobile/i.test(navigator.userAgent || '');
     if (mobileUA && navigator.maxTouchPoints === 0) f.push('mobile_no_touch');
-    if (!mobileUA && (navigator.maxTouchPoints || 0) > 2) f.push('desktop_touch');
     return f;
   }
 
