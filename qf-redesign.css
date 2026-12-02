@@ -1,0 +1,285 @@
+/* =====================================================================
+   qf-redesign.css  |  QuantumFinAI "Daylight" theme + phone / desktop layouts
+   Load AFTER your existing stylesheet and AFTER qf-redesign.js has run.
+   Everything is scoped under html.qf-fresh, so removing that class
+   (or this file) brings the old look back instantly.
+   Built from the class/ID names used in app.js, enhancements.js and
+   theme.js (index.html + styles.css were not available).
+   ===================================================================== */
+
+/* ---------- 1. Design tokens ---------- */
+html.qf-fresh {
+  --qf-bg: #F3F7FC;          /* ice white page */
+  --qf-surface: #FFFFFF;     /* cards, bars */
+  --qf-ink: #14233B;         /* main text (navy kept from the old brand) */
+  --qf-muted: #55657E;       /* secondary text */
+  --qf-line: #DDE6F2;        /* borders */
+  --qf-blue: #2850E8;        /* actions */
+  --qf-blue-ink: #1D3FC0;
+  --qf-blue-soft: #E8EEFF;
+  --qf-coin: #FFC62E;        /* points / money: the one memorable colour */
+  --qf-coin-soft: #FFF4D0;
+  --qf-ok: #09694E;  --qf-ok-soft: #DDF6EC;
+  --qf-bad: #BF2A3A; --qf-bad-soft: #FDE7E9;
+  --qf-warn: #7A5200; --qf-warn-soft: #FFF1CC;
+  --qf-shadow: 0 1px 2px rgba(20,35,59,.06), 0 10px 26px -14px rgba(20,35,59,.22);
+  --qf-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tx: var(--qf-ink);       /* app.js uses var(--tx) inline */
+  color-scheme: light;
+}
+/* Optional font: add once in <head>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap"> */
+
+[hidden] { display: none !important; }
+
+/* ---------- 2. Page base ---------- */
+html.qf-fresh, html.qf-fresh body {
+  background: var(--qf-bg) !important;
+  color: var(--qf-ink) !important;
+  font-family: var(--qf-font);
+}
+html.qf-fresh body { line-height: 1.55; }
+html.qf-fresh a { color: var(--qf-blue); }
+html.qf-fresh h1, html.qf-fresh h2, html.qf-fresh h3 { color: var(--qf-ink); letter-spacing: -.01em; }
+html.qf-fresh .note, html.qf-fresh .la, html.qf-fresh .lm,
+html.qf-fresh .dstat span, html.qf-fresh .dstat small,
+html.qf-fresh .prog-label span, html.qf-fresh .ticker-time { color: var(--qf-muted) !important; }
+html.qf-fresh body > header, html.qf-fresh .nav, html.qf-fresh .topbar {
+  background: rgba(255,255,255,.92) !important;
+  border-bottom: 1px solid var(--qf-line) !important;
+  backdrop-filter: blur(10px);
+}
+html.qf-fresh .qaurora { opacity: .22; }              /* old dark glow -> faint wash */
+html.qf-fresh :focus-visible { outline: 3px solid #8AA2FF; outline-offset: 2px; }
+
+/* ---------- 3. Buttons, tags, badges ---------- */
+html.qf-fresh .btn {
+  background: var(--qf-blue) !important; color: #fff !important; border: 0 !important;
+  border-radius: 12px; font-weight: 700; min-height: 40px;
+  box-shadow: 0 8px 16px -10px rgba(40,80,232,.9);
+}
+html.qf-fresh .btn:hover { background: var(--qf-blue-ink) !important; }
+html.qf-fresh .btn.ghost {
+  background: transparent !important; color: var(--qf-blue) !important;
+  border: 1.5px solid #B9C7F5 !important; box-shadow: none;
+}
+html.qf-fresh .btn.ghost:hover { background: var(--qf-blue-soft) !important; }
+html.qf-fresh .btn.small { min-height: 34px; padding: 6px 14px; font-size: .85rem; }
+html.qf-fresh .btn.big { min-height: 50px; font-size: 1rem; }
+html.qf-fresh .btn[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+html.qf-fresh .tag {
+  background: var(--qf-blue-soft) !important; color: var(--qf-blue-ink) !important;
+  border: 0 !important; border-radius: 999px; font-weight: 700;
+}
+html.qf-fresh .wall-card.live .tag { background: var(--qf-ok-soft) !important; color: var(--qf-ok) !important; }
+html.qf-fresh .st {
+  background: #E9EFF8 !important; color: #34445E !important;
+  border: 0 !important; border-radius: 999px; font-weight: 700;
+}
+html.qf-fresh .st-verified, html.qf-fresh .st-approved, html.qf-fresh .st-paid,
+html.qf-fresh .st-completed, html.qf-fresh .st-active, html.qf-fresh .st-normal,
+html.qf-fresh .st-partner { background: var(--qf-ok-soft) !important; color: var(--qf-ok) !important; }
+html.qf-fresh .st-pending, html.qf-fresh .st-requested, html.qf-fresh .st-under_review,
+html.qf-fresh .st-review, html.qf-fresh .st-in_contact, html.qf-fresh .st-planned
+{ background: var(--qf-warn-soft) !important; color: var(--qf-warn) !important; }
+html.qf-fresh .st-rejected, html.qf-fresh .st-blocked, html.qf-fresh .st-high,
+html.qf-fresh .st-cancelled, html.qf-fresh .st-paused
+{ background: var(--qf-bad-soft) !important; color: var(--qf-bad) !important; }
+
+/* ---------- 4. Surfaces ---------- */
+html.qf-fresh .card, html.qf-fresh .wall-card, html.qf-fresh .prof-card,
+html.qf-fresh .dstat, html.qf-fresh .mcard, html.qf-fresh .dash-welcome-strip,
+html.qf-fresh .odds-box, html.qf-fresh dialog {
+  background: var(--qf-surface) !important; color: var(--qf-ink) !important;
+  border: 1px solid var(--qf-line) !important; box-shadow: var(--qf-shadow);
+}
+html.qf-fresh .card, html.qf-fresh .wall-card, html.qf-fresh .prof-card { border-radius: 18px; }
+html.qf-fresh .dstat, html.qf-fresh .mcard { border-radius: 16px; }
+html.qf-fresh .dash-welcome-strip { border-radius: 20px; }
+html.qf-fresh dialog { border-radius: 24px; }
+html.qf-fresh dialog::backdrop { background: rgba(20,35,59,.45); }
+html.qf-fresh .lrow, html.qf-fresh .ach, html.qf-fresh .cday, html.qf-fresh .ticker-item {
+  background: var(--qf-surface) !important; color: var(--qf-ink) !important;
+  border: 1px solid var(--qf-line) !important; border-radius: 12px; box-shadow: none;
+}
+html.qf-fresh .ach.on, html.qf-fresh .cday.done {
+  background: var(--qf-coin-soft) !important; border-color: #F2D77A !important;
+}
+html.qf-fresh .ticker-item { border-radius: 999px; }
+html.qf-fresh .ticker-amt, html.qf-fresh .pts { color: var(--qf-ok) !important; font-weight: 800; }
+html.qf-fresh .thumb { background: var(--qf-blue-soft) !important; color: var(--qf-blue) !important; border-radius: 14px; }
+
+/* the coin: balance chip + balance card */
+html.qf-fresh .bal-pill {
+  background: var(--qf-coin-soft) !important; color: #5A3D00 !important;
+  border: 1px solid #F2D77A !important; border-radius: 999px; font-weight: 800;
+}
+html.qf-fresh .bal-pill::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-inline-end: 6px;
+  border-radius: 50%; background: var(--qf-coin); box-shadow: inset 0 0 0 3px #E5A800;
+  vertical-align: -2px;
+}
+html.qf-fresh .dstat:has(#sbal) { background: var(--qf-coin-soft) !important; border-color: #F2D77A !important; }
+html.qf-fresh .dstat b { color: var(--qf-ink); }
+
+/* ---------- 5. Tabs, chips, inputs, bars ---------- */
+html.qf-fresh .tabs .tab, html.qf-fresh #dtabs .tab, html.qf-fresh .pill {
+  background: transparent !important; color: var(--qf-muted) !important;
+  border: 0 !important; border-radius: 999px; font-weight: 700; cursor: pointer;
+}
+html.qf-fresh .tabs .tab.on, html.qf-fresh .pill.on {
+  background: var(--qf-blue) !important; color: #fff !important;
+}
+html.qf-fresh .pill { background: #fff !important; border: 1px solid var(--qf-line) !important; padding: 7px 14px; }
+html.qf-fresh .pill.on { border-color: var(--qf-blue) !important; }
+html.qf-fresh input, html.qf-fresh select, html.qf-fresh textarea {
+  background: #fff !important; color: var(--qf-ink) !important;
+  border: 1.5px solid #C9D6E8 !important; border-radius: 12px; min-height: 44px;
+}
+html.qf-fresh input[type="checkbox"], html.qf-fresh input[type="radio"] { min-height: 0; }
+html.qf-fresh input:focus, html.qf-fresh select:focus, html.qf-fresh textarea:focus {
+  border-color: var(--qf-blue) !important; box-shadow: 0 0 0 4px rgba(40,80,232,.15); outline: none;
+}
+html.qf-fresh ::placeholder { color: #7A8AA3; }
+html.qf-fresh .bar { background: #E3EAF5 !important; border-radius: 999px; overflow: hidden; }
+html.qf-fresh .bar > i { background: var(--qf-blue) !important; }
+html.qf-fresh .cur-switch { display: inline-flex; padding: 3px; background: #E6ECF6; border-radius: 999px; gap: 2px; }
+html.qf-fresh .cur-switch button { border: 0; background: transparent; color: var(--qf-muted); border-radius: 999px; padding: 6px 12px; font-weight: 700; }
+html.qf-fresh .cur-switch button.on { background: #fff; color: var(--qf-ink); box-shadow: 0 1px 3px rgba(20,35,59,.18); }
+html.qf-fresh #toast { background: var(--qf-ink) !important; color: #fff !important; border-radius: 14px; }
+
+/* partner strip + payment logos */
+html.qf-fresh .qchip { background: #fff !important; color: var(--qf-ink) !important; border: 1px solid var(--qf-line) !important; border-radius: 999px; }
+html.qf-fresh .qlabel { color: var(--qf-muted) !important; }
+html.qf-fresh .mlogo { border-radius: 12px; }
+
+/* inline colours written by app.js (dark-theme pastels) */
+html.qf-fresh [style*="#fca5a5"], html.qf-fresh [style*="252, 165, 165"] { color: var(--qf-bad) !important; }
+html.qf-fresh [style*="#67e8f9"], html.qf-fresh [style*="103, 232, 249"] { color: var(--qf-ok) !important; }
+html.qf-fresh a[style*="#7dd3fc"] { color: var(--qf-blue) !important; }
+html.qf-fresh td[style*="#2c3a6b"] { border-top-color: var(--qf-line) !important; }
+html.qf-fresh #wdtable th { color: var(--qf-muted); font-weight: 700; }
+
+/* ---------- 6. Partners, grouped (markup from qf-redesign.js) ---------- */
+html.qf-fresh #wallgrid { display: block !important; }
+html.qf-fresh .wall-filter { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 16px; scrollbar-width: none; }
+html.qf-fresh .wall-filter .pill { white-space: nowrap; flex: none; }
+html.qf-fresh .wall-group { margin: 0 0 30px; }
+html.qf-fresh .wall-sect { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font-size: 1.15rem; }
+html.qf-fresh .wall-count { font-size: .8rem; font-weight: 700; color: var(--qf-muted); }
+html.qf-fresh .wall-hint { margin: 0 0 14px; color: var(--qf-muted); font-size: .9rem; }
+html.qf-fresh .wall-cards { display: grid; gap: 14px; }
+html.qf-fresh .wall-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+html.qf-fresh .wall-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+html.qf-fresh .wall-logo {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden;
+  border-radius: 12px; background: #fff; border: 1px solid var(--qf-line); font-weight: 800; color: var(--qf-blue);
+}
+html.qf-fresh .wall-logo-wide { width: 92px; }
+html.qf-fresh .wall-card .note { margin: 0; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html.qf-fresh .wall-soon > summary { cursor: pointer; font-weight: 700; color: var(--qf-muted); padding: 10px 0; }
+html.qf-fresh .wall-soon[open] > summary { margin-bottom: 8px; }
+html.qf-fresh .wall-soon .wall-card { opacity: .78; }
+
+/* ---------- 7. Icons for dashboard tabs + new order ---------- */
+html.qf-fresh #dtabs .tab::before { display: inline-block; font-size: 1.1em; line-height: 1; }
+html.qf-fresh #dtabs .tab[data-t="d-earn"]      { order: 1; } html.qf-fresh #dtabs .tab[data-t="d-earn"]::before      { content: "\26A1"; }
+html.qf-fresh #dtabs .tab[data-t="d-gami"]      { order: 2; } html.qf-fresh #dtabs .tab[data-t="d-gami"]::before      { content: "\1F3AF"; }
+html.qf-fresh #dtabs .tab[data-t="d-wd"]        { order: 3; } html.qf-fresh #dtabs .tab[data-t="d-wd"]::before        { content: "\1F4B3"; }
+html.qf-fresh #dtabs .tab[data-t="d-rewards"]   { order: 4; } html.qf-fresh #dtabs .tab[data-t="d-rewards"]::before   { content: "\1F9FE"; }
+html.qf-fresh #dtabs .tab[data-t="d-ref"]       { order: 5; } html.qf-fresh #dtabs .tab[data-t="d-ref"]::before       { content: "\1F91D"; }
+html.qf-fresh #dtabs .tab[data-t="d-community"] { order: 6; } html.qf-fresh #dtabs .tab[data-t="d-community"]::before { content: "\1F4E1"; }
+html.qf-fresh #dtabs .tab[data-t="d-profile"]   { order: 7; } html.qf-fresh #dtabs .tab[data-t="d-profile"]::before   { content: "\1F464"; }
+html.qf-fresh #tabadmin                         { order: 8; } html.qf-fresh #tabadmin::before                         { content: "\2699\FE0F"; }
+
+/* =====================================================================
+   8. PHONE layout  (data-device="mobile", set by qf-redesign.js < 900px)
+   Bottom tab bar, one column, compact partner rows, big tap targets.
+   ===================================================================== */
+html[data-device="mobile"].qf-fresh body:has(#dash:not([hidden])) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+html[data-device="mobile"].qf-fresh #hero-canvas,
+html[data-device="mobile"].qf-fresh .qaurora { display: none; }          /* save battery */
+html[data-device="mobile"].qf-fresh .quick-actions { display: none; }    /* bottom bar replaces it */
+
+html[data-device="mobile"].qf-fresh #dtabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: flex; flex-wrap: nowrap; gap: 2px; overflow-x: auto; scrollbar-width: none;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(255,255,255,.97); backdrop-filter: blur(10px);
+  border-top: 1px solid var(--qf-line); border-radius: 0;
+  box-shadow: 0 -10px 24px -16px rgba(20,35,59,.4);
+}
+html[data-device="mobile"].qf-fresh #dtabs .tab {
+  flex: 0 0 auto; min-width: 72px; max-width: 92px; min-height: 52px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 6px 8px; font-size: .68rem; line-height: 1.15; text-align: center; white-space: normal;
+  border-radius: 14px;
+}
+html[data-device="mobile"].qf-fresh #dtabs .tab::before { font-size: 1.3rem; }
+html[data-device="mobile"].qf-fresh #dtabs .tab.on { background: var(--qf-blue-soft) !important; color: var(--qf-blue-ink) !important; }
+
+html[data-device="mobile"].qf-fresh #dash { padding-inline: 14px; }
+html[data-device="mobile"].qf-fresh .dash-welcome-strip { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+html[data-device="mobile"].qf-fresh .dstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html[data-device="mobile"].qf-fresh .dstat:has(#sbal) { grid-column: 1 / -1; }
+html[data-device="mobile"].qf-fresh .gami-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+html[data-device="mobile"].qf-fresh .lrow { grid-template-columns: 1fr; gap: 4px; }
+
+html[data-device="mobile"].qf-fresh .wall-cards { grid-template-columns: 1fr; gap: 10px; }
+html[data-device="mobile"].qf-fresh .wall-card { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; gap: 12px; }
+html[data-device="mobile"].qf-fresh .wall-card .wall-head { flex: 1; }
+html[data-device="mobile"].qf-fresh .wall-card .note { display: none; }
+html[data-device="mobile"].qf-fresh .wall-card .btn { flex: none; min-height: 40px; }
+html[data-device="mobile"].qf-fresh .btn, html[data-device="mobile"].qf-fresh .pill { min-height: 44px; }
+html[data-device="mobile"].qf-fresh .btn.small { min-height: 40px; }
+
+/* =====================================================================
+   9. DESKTOP layout  (data-device="desktop", >= 900px)
+   Sticky left sidebar for the dashboard, content grid on the right,
+   multi-column partner cards, hover states.
+   ===================================================================== */
+html[data-device="desktop"].qf-fresh #dash {
+  display: grid; grid-template-columns: 236px minmax(0, 1fr); column-gap: 28px; align-items: start;
+  max-width: 1240px; margin-inline: auto; padding-inline: 24px;
+}
+html[data-device="desktop"].qf-fresh #dash > * { grid-column: 1 / -1; }
+html[data-device="desktop"].qf-fresh #dash > #dtabs {
+  grid-column: 1; position: sticky; top: 88px;
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; padding: 10px;
+  background: var(--qf-surface); border: 1px solid var(--qf-line); border-radius: 20px; box-shadow: var(--qf-shadow);
+}
+html[data-device="desktop"].qf-fresh #dash > .dpane { grid-column: 2; }
+html[data-device="desktop"].qf-fresh #dtabs .tab {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; font-size: .95rem;
+}
+html[data-device="desktop"].qf-fresh #dtabs .tab:hover { background: var(--qf-blue-soft) !important; color: var(--qf-blue-ink) !important; }
+html[data-device="desktop"].qf-fresh #dtabs .tab.on { background: var(--qf-blue) !important; color: #fff !important; }
+html[data-device="desktop"].qf-fresh .dstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+html[data-device="desktop"].qf-fresh .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
+html[data-device="desktop"].qf-fresh .gami-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+html[data-device="desktop"].qf-fresh .wall-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+html[data-device="desktop"].qf-fresh .wall-card { transition: transform .15s ease, box-shadow .15s ease; }
+html[data-device="desktop"].qf-fresh .wall-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(20,35,59,.08), 0 18px 34px -16px rgba(20,35,59,.3); }
+
+/* Quick actions (shared look) */
+html.qf-fresh .qa-btn { background: #fff !important; color: var(--qf-ink) !important; border: 1px solid var(--qf-line) !important; border-radius: 12px; padding: 9px 14px; font-weight: 700; }
+html.qf-fresh .qa-btn.primary { background: var(--qf-coin) !important; color: var(--qf-ink) !important; border-color: #E5A800 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.qf-fresh * { transition: none !important; animation: none !important; }
+  html.qf-fresh #hero-canvas, html.qf-fresh .qaurora { display: none; }
+}
+
+/* ---------- Integration fixes (added when applying to the live site) ---------- */
+html.qf-fresh {
+  --bg: #F3F7FC; --bg2: #E8EFF9; --card: #FFFFFF; --card2: #F3F7FC;
+  --tx: #14233B; --mut: #55657E; --line: #DDE6F2; --line2: #C9D6E8;
+}
+html.qf-fresh section.alt { background: var(--qf-blue-soft); }
+html.qf-fresh .hero p, html.qf-fresh .hero .sub, html.qf-fresh .note { color: var(--qf-muted); }
+html.qf-fresh .step p, html.qf-fresh .card p { color: var(--qf-muted); }
+html.qf-fresh .hero .c, html.qf-fresh h1 span { color: var(--qf-blue); }
+html.qf-fresh .qaurora { background: var(--qf-bg); }
+html.qf-fresh { --c: #0E7490; --a: #2850E8; }
