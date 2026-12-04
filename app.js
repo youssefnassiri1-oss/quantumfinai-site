@@ -147,7 +147,7 @@ document.querySelectorAll('#account .tabs .tab').forEach(b => b.addEventListener
   document.getElementById('legal-consent').required = mode === 'signup';
   document.getElementById('device-row').style.display = mode === 'signup' ? 'flex' : 'none';
   authForm.pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  if (mode === 'signup' && !tsToken('tsauth')) { /* widget already fresh: do not reset on a plain tap */ } else tsReset('tsauth');
+  if (mode === 'signup' && !tsToken('tsauth')) tsReset('tsauth'); /* keep an already-solved check: only reset when there is no valid token */
 }));
 
 authForm.addEventListener('submit', async e => {
