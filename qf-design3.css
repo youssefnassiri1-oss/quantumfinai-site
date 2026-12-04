@@ -70,3 +70,8 @@ html.qf-fresh .hero .stats{display:none !important}
 .cur-switch.qf-cur button{padding:4px 8px;font-size:11px;min-height:26px;white-space:nowrap}
 .cur-switch.qf-cur ~ * {flex-shrink:0}
 }
+@media(max-width:520px){
+a.brand{font-size:14px;gap:6px}
+a.brand img,a.brand svg{width:26px;height:26px}
+a.btn.small{padding:8px 10px;font-size:12px;white-space:nowrap}
+}
