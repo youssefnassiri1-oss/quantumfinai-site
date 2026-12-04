@@ -65,3 +65,8 @@ html.qf-fresh .faq details[open]{border-color:#4f8cff}
 html.qf-fresh .hero h1{letter-spacing:-.03em;text-shadow:0 0 40px rgba(79,140,255,.25)}
 html.qf-fresh .hero .stats{display:none !important}
 @media (prefers-reduced-motion:reduce){.qf-pulse,.qf-new,.qfeed{animation:none}}
+@media(max-width:520px){
+.cur-switch.qf-cur{margin:0 4px 0 auto;padding:2px;flex-shrink:0}
+.cur-switch.qf-cur button{padding:4px 8px;font-size:11px;min-height:26px;white-space:nowrap}
+.cur-switch.qf-cur ~ * {flex-shrink:0}
+}
