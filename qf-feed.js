@@ -20,11 +20,11 @@ function build(extra){
 }
 function rowRecent(x,fresh){
   var ini=esc(String(x.who).charAt(0).toUpperCase());
-  return '<div class="qf-row'+(fresh?' qf-new':'')+'"><span class="qf-av" style="--c:'+hue(x.who)+'">'+ini+'</span><div class="qf-t"><b>'+esc(x.who)+'</b> earned<small>'+esc(x.source)+' \u00b7 '+ago(x.at)+'</small></div><span class="qf-amt" data-pts="'+Math.round(x.usd*1000)+'">'+money(x.usd*1000)+'</span></div>';
+  return '<div class="qf-row'+(fresh?' qf-new':'')+'"><span class="qf-av" style="--c:'+hue(x.who)+'">'+ini+'</span><div class="qf-t"><b>'+esc(x.who)+'</b> earned<small>'+esc(x.source)+' \u00b7 '+ago(x.at)+'</small></div><span class="qf-amt" data-pts="'+(x.pts!=null?Number(x.pts):Math.round(x.usd*1000))+'">'+money(x.pts!=null?Number(x.pts):x.usd*1000)+'</span></div>';
 }
 function rowTop(x){
   var ini=esc(String(x.who).charAt(0).toUpperCase());
-  return '<div class="qf-row"><span class="qf-rk r'+x.rank+'">'+x.rank+'</span><span class="qf-av" style="--c:'+hue(x.who)+'">'+ini+'</span><div class="qf-t"><b>'+esc(x.who)+'</b><small>Total credited</small></div><span class="qf-amt" data-pts="'+Math.round(x.usd*1000)+'">'+money(x.usd*1000)+'</span></div>';
+  return '<div class="qf-row"><span class="qf-rk r'+x.rank+'">'+x.rank+'</span><span class="qf-av" style="--c:'+hue(x.who)+'">'+ini+'</span><div class="qf-t"><b>'+esc(x.who)+'</b><small>Total credited</small></div><span class="qf-amt" data-pts="'+(x.pts!=null?Number(x.pts):Math.round(x.usd*1000))+'">'+money(x.pts!=null?Number(x.pts):x.usd*1000)+'</span></div>';
 }
 function render(){
   cards.forEach(function(c){
