@@ -13,7 +13,7 @@ var state={feed:[],top:[],view:'recent',seen:{},loaded:false};
 var cards=[];
 function key(x){return x.who+'|'+x.at+'|'+x.usd;}
 function build(extra){
-  var s=document.createElement('section');s.className='qfeed '+(extra||'');
+  var s=document.createElement('div');s.className='qfeed '+(extra||'');
   s.innerHTML='<div class="qf-h"><span class="qf-pulse"></span><b>Live activity</b><div class="qf-tabs" role="tablist"><button type="button" class="on" data-v="recent">Recent</button><button type="button" data-v="top">Top earners</button></div></div><div class="qf-list" aria-live="polite"></div><div class="qf-f">Real credited earnings only. Names are masked. 1,000 pts = $1.00.</div>';
   s.querySelector('.qf-tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.view=b.getAttribute('data-v');render();});
   cards.push(s);return s;
