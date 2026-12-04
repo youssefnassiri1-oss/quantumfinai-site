@@ -75,3 +75,9 @@ a.brand{font-size:14px;gap:6px}
 a.brand img,a.brand svg{width:26px;height:26px}
 a.btn.small{padding:8px 10px;font-size:12px;white-space:nowrap}
 }
+@media(max-width:520px){
+a.brand{font-size:12px !important;gap:4px !important}
+a.brand img,a.brand svg{width:22px !important;height:22px !important}
+a.btn.small{padding:7px 9px !important;font-size:11px !important;min-width:0}
+header.nav,header .nav-in,header{gap:4px}
+}
