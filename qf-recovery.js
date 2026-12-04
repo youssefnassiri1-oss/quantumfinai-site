@@ -8,7 +8,8 @@ function box(html){
   o.style.cssText='border:1px solid rgba(139,92,246,.45);border-radius:16px;padding:22px;background:#151d38;color:#e8ecff;font-family:Inter,system-ui,sans-serif;max-width:380px;width:calc(100% - 32px);box-sizing:border-box';
   o.innerHTML=html;
   document.body.appendChild(o);try{o.showModal();}catch(e){o.setAttribute('open','');}
-  var rm=o.remove.bind(o);o.remove=function(){try{o.close();}catch(e){}rm();};return o;
+  var iv=setInterval(function(){var a=document.querySelectorAll('dialog[open]');if(!o.isConnected){clearInterval(iv);return;}if(a.length&&a[a.length-1]!==o){a.forEach(function(d){if(d!==o){try{d.close();}catch(e){}}});}},400);
+  var rm=o.remove.bind(o);o.remove=function(){clearInterval(iv);try{o.close();}catch(e){}rm();};return o;
 }
 function api(path,method,body,tok){
   return fetch(SB+path,{method:method,headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(tok||KEY)},body:JSON.stringify(body)});
