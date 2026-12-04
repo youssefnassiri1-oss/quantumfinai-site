@@ -491,3 +491,11 @@ html.qf-fresh .hero .sub{margin-left:0 !important;margin-right:0}
   html.qf-fresh #consent-row,html.qf-fresh #device-row{font-size:11.5px}
   html.qf-fresh #fsubmit{min-height:46px}
 }
+
+/* v4: full-width sections, full-bleed rewards band, centred tiles */
+html.qf-fresh body{overflow-x:clip}
+html.qf-fresh #guest-view>section:not(.hero):not(#account){width:100%;box-sizing:border-box}
+@media(min-width:900px){
+  html.qf-fresh #guest-view>#payments{width:100vw !important;margin-left:calc(50% - 50vw) !important;margin-right:0 !important}
+}
+html.qf-fresh #payments .mcards>*>*{margin-left:auto !important;margin-right:auto !important;text-align:center}
