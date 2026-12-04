@@ -3,10 +3,12 @@
 var SB='https://rofcjlvxzctevqjzgvyt.supabase.co',KEY='sb_publishable_F4LnZ_xwqjOHEU_k9GdaEQ_uL2lctJq';
 function $(i){return document.getElementById(i);}
 function box(html){
-  var o=document.createElement('div');
-  o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(5,8,20,.82);display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML='<div style="max-width:380px;width:100%;background:#151d38;border:1px solid rgba(139,92,246,.45);border-radius:16px;padding:22px;color:#e8ecff;font-family:Inter,system-ui,sans-serif">'+html+'</div>';
-  document.body.appendChild(o);return o;
+  document.querySelectorAll('dialog[open]').forEach(function(d){try{d.close();}catch(e){}});
+  var o=document.createElement('dialog');
+  o.style.cssText='border:1px solid rgba(139,92,246,.45);border-radius:16px;padding:22px;background:#151d38;color:#e8ecff;font-family:Inter,system-ui,sans-serif;max-width:380px;width:calc(100% - 32px);box-sizing:border-box';
+  o.innerHTML=html;
+  document.body.appendChild(o);try{o.showModal();}catch(e){o.setAttribute('open','');}
+  var rm=o.remove.bind(o);o.remove=function(){try{o.close();}catch(e){}rm();};return o;
 }
 function api(path,method,body,tok){
   return fetch(SB+path,{method:method,headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(tok||KEY)},body:JSON.stringify(body)});
@@ -21,7 +23,21 @@ function askEmail(){
     if(!/^\S+@\S+\.\S+$/.test(e)){m.textContent='Enter a valid email.';return;}
     m.textContent='Sending...';
     api('/auth/v1/recover?redirect_to='+encodeURIComponent('https://quantumfinai.me/'),'POST',{email:e}).then(function(r){
-      m.textContent=r.ok?'If that email has an account, a reset link is on its way.':'Could not send right now. Try again in a minute.';
+      if(!r.ok){m.textContent='Could not send right now. Try again in a minute.';return;}
+      o.remove();askCode(e);
+    }).catch(function(){m.textContent='Network error. Try again.';});
+  };
+}
+function askCode(email,note){
+  var o=box('<h3 style="margin:0 0 6px">Check your email</h3><p style="margin:0;opacity:.8;font-size:14px">'+(note||'If that email has an account, we sent a reset link and a 6-digit code. Tap the link, or enter the code here.')+'</p><input id="qfr-c" inputmode="numeric" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" style="'+inp+'"><button id="qfr-go" style="'+btn+'">Continue</button><p id="qfr-m" style="font-size:13px;min-height:18px;margin:10px 0 0"></p><button id="qfr-x" style="background:none;border:0;color:#9db4ff;margin-top:6px;cursor:pointer">Close</button>');
+  o.querySelector('#qfr-x').onclick=function(){o.remove();};
+  o.querySelector('#qfr-go').onclick=function(){
+    var c=o.querySelector('#qfr-c').value.replace(/\s/g,''),m=o.querySelector('#qfr-m');
+    if(!/^\d{6,8}$/.test(c)){m.textContent='Enter the code from the email.';return;}
+    m.textContent='Checking...';
+    api('/auth/v1/verify','POST',{type:'recovery',email:email,token:c}).then(function(r){return r.json().then(function(d){return[r,d];});}).then(function(a){
+      if(a[0].ok&&a[1].access_token){o.remove();setPassword(a[1].access_token);}
+      else m.textContent='That code is wrong or expired. Request a new one.';
     }).catch(function(){m.textContent='Network error. Try again.';});
   };
 }
@@ -39,6 +55,7 @@ function setPassword(tok){
 }
 function init(){
   var h=location.hash.replace(/^#/,''),q=new URLSearchParams(h);
+  if(q.get('error_code')){history.replaceState(null,'',location.pathname+location.search);askEmail();setTimeout(function(){var m=document.querySelector('#qfr-m');if(m)m.textContent='That reset link expired or was already used. Request a new one.';},50);return;}
   if(q.get('type')==='recovery'&&q.get('access_token')){
     var t=q.get('access_token');history.replaceState(null,'',location.pathname+location.search);setPassword(t);
   }
