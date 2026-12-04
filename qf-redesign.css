@@ -364,3 +364,118 @@ html.qf-fresh .tabs{background:#0b1020;border-radius:12px;padding:4px}
 html.qf-fresh section h2{font-size:clamp(28px,4vw,40px);font-weight:800}
 html.qf-fresh #hero-canvas{opacity:.55}
 html.qf-fresh .logo{filter:none}
+
+/* ===== v2: BitRewards structure (2026-12-04): one-screen landing, sections, cards, motion ===== */
+html.qf-fresh body{background-image:radial-gradient(rgba(139,160,255,.10) 1px,transparent 1px) !important;background-size:24px 24px}
+html.qf-fresh body>header,html.qf-fresh .nav{height:72px;padding:0 max(20px,calc((100vw - 1240px)/2 + 24px)) !important;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+html.qf-fresh #guest-nav{display:flex;align-items:center;gap:4px}
+html.qf-fresh #guest-nav a:not(.btn){display:inline-flex;align-items:center;gap:8px}
+html.qf-fresh #guest-nav a svg{width:18px;height:18px;opacity:.8;flex:none}
+html.qf-fresh .btn.small{min-height:40px;padding:0 20px;border-radius:10px}
+html.qf-fresh .logo{width:34px;height:34px}
+
+/* hero entrance + glow */
+@keyframes qfUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes qfGlow{0%,100%{opacity:.55}50%{opacity:.9}}
+html.qf-fresh .hero>*{animation:qfUp .6s cubic-bezier(.2,.7,.2,1) both}
+html.qf-fresh .hero>*:nth-child(3){animation-delay:.08s}html.qf-fresh .hero>*:nth-child(4){animation-delay:.16s}html.qf-fresh .hero>*:nth-child(5){animation-delay:.24s}html.qf-fresh .hero>*:nth-child(6){animation-delay:.32s}
+html.qf-fresh #account .formbox{animation:qfUp .7s .15s cubic-bezier(.2,.7,.2,1) both;position:relative}
+html.qf-fresh #account .formbox::before{content:"";position:absolute;left:12%;right:12%;top:-1px;height:60px;border-radius:50%;background:radial-gradient(ellipse at 50% 0,rgba(79,140,255,.55),transparent 70%);animation:qfGlow 5s ease-in-out infinite;pointer-events:none}
+
+/* scroll reveal (JS adds .qf-js and .rv-in; without JS everything stays visible) */
+html.qf-js .rv{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+html.qf-js .rv.rv-in{opacity:1;transform:none}
+
+/* section rhythm like BitRewards: big left headings, generous padding */
+html.qf-fresh #guest-view section:not(.hero):not(#account){max-width:1240px;margin:0 auto;padding:96px 24px;text-align:left}
+html.qf-fresh #guest-view section h2{text-align:left;margin:0 0 12px}
+html.qf-fresh #guest-view section .lead{max-width:520px;margin:0 0 36px;text-align:left}
+html.qf-fresh .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+html.qf-fresh .steps .card{padding:32px;border-radius:24px;transition:transform .2s,border-color .2s}
+html.qf-fresh .steps .card:hover{transform:translateY(-4px);border-color:#4f8cff !important}
+html.qf-fresh .steps .thumb{width:52px;height:52px;display:grid;place-items:center;font-size:22px;font-weight:800;margin-bottom:18px}
+html.qf-fresh .steps h3{font-size:22px;margin:0 0 8px}
+html.qf-fresh .steps p{color:#9aa6c7 !important;font-size:16px;line-height:1.55}
+/* rewards band, like the orange band */
+html.qf-fresh #guest-view #payments{max-width:none;margin:0;padding:96px max(24px,calc((100vw - 1240px)/2 + 24px));background:linear-gradient(135deg,#2f5fd8,#6d3fd9) !important;color:#fff}
+html.qf-fresh #payments h2{color:#fff;font-size:clamp(34px,5vw,56px);line-height:1.05}
+html.qf-fresh #payments .lead{color:#e3e9ff !important}
+html.qf-fresh #payments .mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+html.qf-fresh #payments .mcards>*{background:#fff !important;color:#0b1020 !important;border:0 !important;border-radius:22px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;font-weight:700;transition:transform .2s}
+html.qf-fresh #payments .mcards>*:hover{transform:translateY(-4px) rotate(-1deg)}
+html.qf-fresh #payments .mcards img{max-height:44px;max-width:80%;object-fit:contain}
+html.qf-fresh #payments .mcards *{color:#0b1020}
+/* FAQ: heading left, accordion right */
+@media(min-width:900px){html.qf-fresh #guest-view #faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:48px;align-items:start}}
+html.qf-fresh .faq{display:grid;gap:10px}
+html.qf-fresh .faq details{padding:0;border-radius:18px;overflow:hidden}
+html.qf-fresh .faq summary{list-style:none;cursor:pointer;padding:20px 24px;font-weight:700;font-size:18px;color:#fff;display:flex;justify-content:space-between;gap:16px;align-items:center}
+html.qf-fresh .faq summary::-webkit-details-marker{display:none}
+html.qf-fresh .faq summary::after{content:"+";width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;background:#252d4d;color:#a9c4ff;font-size:20px;line-height:1;transition:transform .2s}
+html.qf-fresh .faq details[open] summary::after{content:"\2212";background:var(--qf-grad);color:#fff}
+html.qf-fresh .faq details p{padding:0 24px 22px;margin:0;color:#9aa6c7 !important;font-size:16px;line-height:1.6}
+
+/* ONE-SCREEN LANDING: hero + sign-up visible immediately */
+html.qf-fresh .formbox label{font-size:13px;color:#9aa6c7;gap:5px}
+html.qf-fresh #account .formbox form{display:grid;gap:10px}
+html.qf-fresh #consent-row,html.qf-fresh #device-row{font-size:12px;color:#9aa6c7;line-height:1.4 !important}
+html.qf-fresh #account .formbox h2{display:none}
+html.qf-fresh #account .formbox .note{font-size:11.5px;margin:0}
+@media(min-width:900px){
+  html.qf-fresh #guest-view{min-height:calc(100vh - 72px);align-content:start}
+  html.qf-fresh #guest-view>.hero{padding:0;align-self:center;min-height:0}
+  html.qf-fresh #guest-view>#account{align-self:center;padding:24px 0}
+  html.qf-fresh #guest-view>#account .formbox{padding:22px 26px;margin:0}
+  html.qf-fresh #guest-view>.hero h1{font-size:clamp(44px,5.4vw,72px)}
+  html.qf-fresh #guest-view>.hero .badge{display:none}
+  html.qf-fresh #guest-view>.hero #hero-canvas{display:none}
+  html.qf-fresh .hero .stats{display:flex;gap:12px;margin-top:26px}
+}
+@media(max-width:899px){
+  html.qf-fresh #guest-view{display:flex;flex-direction:column;padding:0 14px}
+  html.qf-fresh #guest-view>.hero{order:0;padding:20px 2px 8px !important;text-align:left;min-height:0}
+  html.qf-fresh #guest-view>#account{order:1;padding:0 !important}
+  html.qf-fresh #guest-view>*:not(.hero):not(#account){order:2}
+  html.qf-fresh .hero .badge,html.qf-fresh .hero .cta,html.qf-fresh .hero .stats,html.qf-fresh .hero #hero-canvas,html.qf-fresh .hero .sub{display:none !important}
+  html.qf-fresh .hero h1{font-size:32px !important;margin:0 !important;line-height:1.05}
+  html.qf-fresh #account .formbox{padding:14px !important;border-radius:18px;margin:8px 0 0}
+  html.qf-fresh #account .tabs .tab{min-height:38px !important;padding:6px 10px}
+  html.qf-fresh #account input:not([type=checkbox]){min-height:42px !important}
+  html.qf-fresh #account #tsauth{transform:scale(.9);transform-origin:left top;height:60px}
+  html.qf-fresh #account .formbox form{gap:8px}
+  html.qf-fresh #fsubmit{min-height:46px}
+  html.qf-fresh #guest-view section:not(.hero):not(#account){padding:56px 6px}
+  html.qf-fresh .steps{grid-template-columns:1fr}
+  html.qf-fresh #guest-view #payments{padding:56px 20px}
+  html.qf-fresh body>header,html.qf-fresh .nav{height:56px;padding:0 14px !important}
+  html.qf-fresh #guest-nav a:not(.btn){display:none}
+}
+
+/* DASHBOARD: top pill navigation + BitRewards-style offer tiles */
+html.qf-fresh #dash{max-width:1240px;margin:0 auto}
+html[data-device="desktop"].qf-fresh #dash{display:block;padding:24px}
+html[data-device="desktop"].qf-fresh #dash>#dtabs{position:static;flex-direction:row;flex-wrap:wrap;background:transparent;border:0;box-shadow:none;padding:0;margin:8px 0 22px;gap:8px}
+html[data-device="desktop"].qf-fresh #dtabs .tab{width:auto;padding:10px 16px;border-radius:12px}
+html[data-device="desktop"].qf-fresh #dtabs .tab.on{background:var(--qf-grad) !important;color:#fff !important}
+html[data-device="mobile"].qf-fresh #dtabs{background:rgba(16,23,44,.98) !important;border-top:1px solid #252f58 !important;box-shadow:none}
+html[data-device="mobile"].qf-fresh #dtabs .tab{background:transparent !important;border:0 !important;color:#9aa6c7 !important}
+html[data-device="mobile"].qf-fresh #dtabs .tab.on{background:#1b2447 !important;color:#fff !important}
+html.qf-fresh .wall-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr)) !important;gap:16px}
+html.qf-fresh .wall-card{flex-direction:column !important;align-items:stretch !important;padding:0 0 14px !important;overflow:hidden;gap:8px;transition:transform .2s,border-color .2s}
+html.qf-fresh .wall-card:hover{transform:translateY(-4px);border-color:#4f8cff !important}
+html.qf-fresh .wall-card .wall-head{flex-direction:column;align-items:stretch;gap:10px}
+html.qf-fresh .wall-card .wall-logo,html.qf-fresh .wall-card .wall-logo-wide{width:100% !important;height:116px;border-radius:0 !important;border:0 !important;background:#fff}
+html.qf-fresh .wall-card .wall-logo img{max-width:70%;max-height:62%;object-fit:contain}
+html.qf-fresh .wall-card .wall-head>div:not(.wall-logo){padding:0 14px}
+html.qf-fresh .wall-card .note{display:-webkit-box !important;padding:0 14px;font-size:13px}
+html.qf-fresh .wall-card .btn{margin:2px 14px 0;width:calc(100% - 28px)}
+html[data-device="mobile"].qf-fresh .wall-cards{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px}
+html[data-device="mobile"].qf-fresh .wall-card{padding:0 0 10px !important}
+html[data-device="mobile"].qf-fresh .wall-card .wall-logo{height:84px}
+html[data-device="mobile"].qf-fresh .wall-card .note{display:none !important}
+html.qf-fresh .dstats{gap:12px}
+html.qf-fresh .dstat b{font-size:26px;color:#fff}
+html.qf-fresh .dash-welcome-strip,html.qf-fresh .quick-actions .qa-btn{background:#151d38 !important;border-color:#252f58 !important;color:#e8ecf8 !important}
+html.qf-fresh .qa-btn.primary{background:var(--qf-grad) !important;border-color:transparent !important;color:#fff !important}
+html.qf-fresh .wall-filter .pill{border-radius:999px}
+html.qf-fresh .wall-filter .pill.on,html.qf-fresh .pill.on{background:var(--qf-grad) !important;color:#fff !important;border-color:transparent !important}
