@@ -106,4 +106,6 @@ html,body{overflow-x:hidden !important;max-width:100vw}
 .qftick-item{display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap;color:var(--txt,#e8ecf8)}
 .qftick-item small{color:var(--mut,#8b93b8);font-size:12px}
 .qftick-amt{font-weight:800;color:var(--c,#22d3ee)}
+html.qf-has-tick #qf-notes{top:114px !important}
+@media (max-width:520px){html.qf-has-tick #qf-notes{top:112px !important}}
 @media (prefers-reduced-motion: reduce){.qftick-track{animation:none}.qftick-viewport{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.qftick-dot{animation:none}}
