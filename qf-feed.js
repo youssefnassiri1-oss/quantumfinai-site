@@ -24,11 +24,11 @@ function item(x){
 }
 function render(items){
   if(!bar)return;
-  if(!items||!items.length){bar.hidden=true;lastCount=0;return;}
+  if(!items||!items.length){bar.hidden=true;document.documentElement.classList.remove('qf-has-tick');lastCount=0;return;}
   var html=items.map(item).join('');
   track.innerHTML=html+html;
   track.style.setProperty('--qftick-dur',Math.max(30,items.length*4)+'s');
-  bar.hidden=false;lastCount=items.length;
+  bar.hidden=false;document.documentElement.classList.add('qf-has-tick');lastCount=items.length;
 }
 function load(){
   rpc('public_earnings_feed',{p_limit:20}).then(function(feed){
