@@ -29,18 +29,25 @@ async function go(d){
   window.open(url,'_blank','noopener');
 }
 function mount(){
-  var df=document.querySelector('.qfeed.qf-dash-feed');
-  if(df&&df.parentNode){var c=build('qo-dash');df.parentNode.insertBefore(c,df.nextSibling);cards.push(c);}
-  var hf=document.querySelector('.qfeed.qf-hero-feed');
-  if(hf&&hf.parentNode){var h=build('qo-hero');hf.parentNode.insertBefore(h,hf.nextSibling);cards.push(h);}
+  var hero=document.querySelector('#guest-view .hero');
+  if(hero&&hero.parentNode){var h=build('qo-hero');hero.parentNode.insertBefore(h,hero.nextSibling);cards.push(h);}
+  var dash=document.getElementById('dash');
+  if(dash){var d=build('qo-dash');dash.insertBefore(d,dash.firstChild);cards.push(d);}
   render();
   var C=window.QFEnhancements&&window.QFEnhancements.Currency;
   if(C&&!C.__qo){var o=C.setMode.bind(C);C.setMode=function(m,s){var r=o(m,s);render();return r;};C.__qo=1;}
   setInterval(render,2000);
 }
 function init(){
-  fetch(SB+'/functions/v1/brandbee-offer',{headers:{apikey:KEY}}).then(function(r){return r.ok?r.json():null;}).then(function(j){
-    if(!j||!j.ok||!j.points)return;data=j;setTimeout(mount,600);}).catch(function(){});
+  /* This offer is US-only: never show it to visitors outside the US.
+     Country comes from the Cloudflare edge (/cdn-cgi/trace); if it cannot
+     be verified, the card stays hidden rather than shown to the wrong country. */
+  fetch('/cdn-cgi/trace',{cache:'no-store',credentials:'omit'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    var m=/^loc=([A-Z]{2})$/m.exec(t||'');
+    if(!m||m[1]!=='US')return;
+    fetch(SB+'/functions/v1/brandbee-offer',{headers:{apikey:KEY}}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!j.ok||!j.points)return;data=j;setTimeout(mount,600);}).catch(function(){});
+  }).catch(function(){});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
