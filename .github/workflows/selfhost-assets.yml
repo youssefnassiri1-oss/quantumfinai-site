@@ -1,0 +1,25 @@
+name: selfhost-assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: copy release assets into the repository
+        run: |
+          set -e
+          mkdir -p assets
+          B="https://github.com/youssefnassiri1-oss/quantumfinai-site/releases/download/assets"
+          for f in og-image.png icon-512.png favicon-32.png favicon.ico apple-touch-icon.png; do
+            curl -fsSL -o "assets/$f" "$B/$f"
+          done
+          ls -l assets
+          git config user.name "QuantumFinAI"
+          git config user.email "support@quantumfinai.me"
+          git add assets
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Self-host icons and social preview image"
+          git push
