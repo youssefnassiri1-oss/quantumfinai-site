@@ -157,7 +157,7 @@ authForm.addEventListener('submit', async e => {
   }
   if (mode === 'signup' && !authForm.name.value.trim()) { say('Name is required'); return; }
   if (mode === 'signup' && !document.getElementById('legal-consent').checked) { say('Please agree to the Terms of Service and acknowledge the Privacy Policy'); return; }
-  if (mode === 'signup' && privacyGpc()) { say('Your browser sends Global Privacy Control, which turns off the device check that sign-up needs to prevent duplicate accounts. Switch it off for quantumfinai.me and try again, or email youssef@quantumfinai.me.'); return; }
+  if (mode === 'signup' && privacyGpc()) { say('Your browser sends Global Privacy Control, which turns off the device check that sign-up needs to prevent duplicate accounts. Switch it off for quantumfinai.me and try again, or email support@quantumfinai.me.'); return; }
   if (mode === 'signup' && !document.getElementById('device-consent').checked) { say('Please allow the one-time device check. It is required to create an account (one account per person).'); return; }
   const cap = mode === 'signup' ? tsToken('tsauth') : '';
   if (mode === 'signup' && !cap) { say('Please complete the human check first'); return; }
