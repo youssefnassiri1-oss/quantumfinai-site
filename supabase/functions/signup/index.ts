@@ -61,7 +61,7 @@ async function refuseBase(req: Request, em: string, reason: string, status: numb
 }
 
 // ---- Same-device duplicate check (explicit one-time opt-in box on the sign-up form) ----
-const DUP_MSG = "This device has already been used to create an account on QuantumFinAI. Each person can have one account. If you share this device or network with family, email youssef@quantumfinai.me and we will review it.";
+const DUP_MSG = "This device has already been used to create an account on QuantumFinAI. Each person can have one account. If you share this device or network with family, email support@quantumfinai.me and we will review it.";
 const HEX = /^[0-9a-f]{8,128}$/;
 async function hwHash(fp: any) {
   if (!fp || !fp.gpu || fp.cores === undefined || fp.cores === null) return null;
