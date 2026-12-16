@@ -27,7 +27,8 @@
   var OPEN = {
     'CPX Research': 'cpx', 'Wannads': 'wannads', 'PubScale': 'pubscale', 'MobiVortex': 'mobivortex',
     'ayeT-Studios': 'ayet', 'Offery': 'offery', 'GemiAd': 'gemiad', 'PixyLabs': 'pixylabs',
-    'Mooffers': 'mooffers', 'TheoremReach': 'theoremreach', 'Tapjoy': 'tapjoy', 'Sharklio': 'sharklio'
+    'Mooffers': 'mooffers', 'TheoremReach': 'theoremreach', 'Tapjoy': 'tapjoy', 'Sharklio': 'sharklio',
+    'Moonetix': 'moonetix'
   };
   var GROUPS = [
     { id: 'surveys', title: 'Surveys',               hint: 'Answer questionnaires. Short, steady rewards.' },
@@ -129,6 +130,52 @@
     document.querySelectorAll('#wallgrid .wall-group').forEach(function (g) {
       g.hidden = activeCat !== 'all' && g.getAttribute('data-group') !== activeCat;
     });
+  });
+
+  /* ---------- 3. Moonetix offerwall (wall.moonetix.com, signed link built server-side) ---------- */
+  var SB_URL = 'https://rofcjlvxzctevqjzgvyt.supabase.co';
+  var SB_KEY = 'sb_publishable_F4LnZ_xwqjOHEU_k9GdaEQ_uL2lctJq';
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-open-moonetix]');
+    if (!b || b.disabled) return;
+    b.disabled = true; b.classList.add('busy');
+    (async function () {
+      try {
+        if (window.permitPartner && !(await window.permitPartner('Moonetix'))) return;
+        var t = window.tok ? await window.tok() : null;
+        if (!t) throw new Error('Please sign in again.');
+        var r = await fetch(SB_URL + '/functions/v1/moonetix-wall', {
+          method: 'POST',
+          headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok || !d.url) throw new Error(d.error || 'Offerwall is not available right now.');
+        var viewer = document.getElementById('wall-viewer');
+        var wrap = document.getElementById('svwrap');
+        var title = document.getElementById('wall-title');
+        if (title) title.textContent = 'Moonetix Offerwall';
+        if (viewer) viewer.hidden = false;
+        wrap.innerHTML = '<p class="note" style="padding:24px;text-align:center">Loading Moonetix Offerwall...</p>';
+        if (viewer) viewer.scrollIntoView({ behavior: 'smooth' });
+        var bar = document.createElement('p');
+        bar.className = 'note';
+        bar.style.cssText = 'padding:10px 16px;margin:0;text-align:center';
+        bar.innerHTML = 'On iPhone? <a href="' + d.url + '" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:underline">Open the offerwall in a new tab</a> so offers open correctly.';
+        var f = document.createElement('iframe');
+        f.src = d.url;
+        f.title = 'Moonetix Offerwall';
+        f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+        f.referrerPolicy = 'no-referrer';
+        f.loading = 'lazy';
+        f.style.cssText = 'width:100%;height:calc(100dvh - 130px);min-height:560px;border:0;background:#fff;display:block';
+        wrap.replaceChildren(bar, f);
+      } catch (err) {
+        if (window.toast) toast(err.message); else alert(err.message);
+      } finally {
+        b.disabled = false; b.classList.remove('busy');
+      }
+    })();
   });
 
   window.drawWallPartners = drawWallPartners;          // app.js calls this by name
