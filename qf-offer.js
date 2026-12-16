@@ -1,7 +1,12 @@
 (function(){
 'use strict';
 var SB='https://rofcjlvxzctevqjzgvyt.supabase.co',KEY='sb_publishable_F4LnZ_xwqjOHEU_k9GdaEQ_uL2lctJq';
-var data=null,cards=[];
+/* Default configuration for the BrandBee card. The card must never depend on
+   the brandbee-offer function answering: that function can be down or slow,
+   and when it was, US visitors saw nothing at all. The function still wins
+   when it answers, so its numbers can be changed server-side. */
+var DEFAULT_CONFIG={ok:true,points:4200,task:'Earn gift cards: install the BrandBee app and play 3 games for 5 minutes each.'};
+var data=null,cards=[],mounted=false,renderTimer=null;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function mode(){var C=window.QFEnhancements&&window.QFEnhancements.Currency;if(C)return C.mode;try{return localStorage.getItem('qf_currency')==='usd'?'usd':'points';}catch(e){return'points';}}
 function money(p){var n=Math.round(Number(p)||0);return mode()==='usd'?'$'+(n/1000).toFixed(2):n.toLocaleString()+' pts';}
@@ -29,14 +34,40 @@ async function go(d){
   window.open(url,'_blank','noopener');
 }
 function mount(){
+  if(mounted)return;
   var hero=document.querySelector('#guest-view .hero');
   if(hero&&hero.parentNode){var h=build('qo-hero');hero.parentNode.insertBefore(h,hero.nextSibling);cards.push(h);}
   var dash=document.getElementById('dash');
   if(dash){var d=build('qo-dash');dash.insertBefore(d,dash.firstChild);cards.push(d);}
+  if(!cards.length)return;
+  mounted=true;
   render();
   var C=window.QFEnhancements&&window.QFEnhancements.Currency;
   if(C&&!C.__qo){var o=C.setMode.bind(C);C.setMode=function(m,s){var r=o(m,s);render();return r;};C.__qo=1;}
-  setInterval(render,2000);
+  if(!renderTimer)renderTimer=setInterval(render,2000);
+}
+/* The page builds #guest-view .hero and #dash after this script runs, so wait
+   for a host instead of giving up after one try. */
+function mountWhenReady(){
+  var tries=0;
+  (function tick(){
+    if(mounted)return;
+    mount();
+    if(!mounted&&++tries<60)setTimeout(tick,500);
+  })();
+}
+function loadConfig(){
+  return new Promise(function(resolve){
+    var done=false;
+    function finish(cfg){if(done)return;done=true;resolve(cfg);}
+    setTimeout(function(){finish(DEFAULT_CONFIG);},4000);
+    try{
+      fetch(SB+'/functions/v1/brandbee-offer',{headers:{apikey:KEY}})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(j){finish(j&&j.ok&&j.points?j:DEFAULT_CONFIG);})
+        .catch(function(){finish(DEFAULT_CONFIG);});
+    }catch(e){finish(DEFAULT_CONFIG);}
+  });
 }
 function init(){
   /* This offer is US-only: never show it to visitors outside the US.
@@ -45,8 +76,7 @@ function init(){
   fetch('/cdn-cgi/trace',{cache:'no-store',credentials:'omit'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
     var m=/^loc=([A-Z]{2})$/m.exec(t||'');
     if(!m||m[1]!=='US')return;
-    fetch(SB+'/functions/v1/brandbee-offer',{headers:{apikey:KEY}}).then(function(r){return r.ok?r.json():null;}).then(function(j){
-      if(!j||!j.ok||!j.points)return;data=j;setTimeout(mount,600);}).catch(function(){});
+    loadConfig().then(function(cfg){data=cfg;setTimeout(mountWhenReady,600);});
   }).catch(function(){});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
