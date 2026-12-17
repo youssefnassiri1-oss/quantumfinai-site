@@ -1,22 +1,23 @@
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) {}
-  const title = d.title || 'QuantumFinAI';
-  e.waitUntil(self.registration.showNotification(title, {
-    body: d.body || 'Your balance was updated.',
-    tag: d.tag || 'qf-credit',
-    data: { url: d.url || '/' },
-    icon: 'data:image/png;base64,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',
-    badge: 'data:image/png;base64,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'
+  let msg={};
+  try { msg=e.data?.json()||{}; } catch {}
+  e.waitUntil(self.registration.showNotification(msg.title||'QuantumFinAI',{
+    body:msg.body||'Your balance was updated.', icon:'/assets/icon-512.png',badge:'/assets/favicon-32.png',
+    tag:msg.tag||'qf-credit',data:{url:msg.url||'/'}
   }));
 });
-self.addEventListener('notificationclick', e => {
+self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '/';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
-    return self.clients.openWindow(url);
+  const link=new URL(e.notification.data?.url||'/',self.location.origin);
+  const url=link.origin===self.location.origin?link.href:'/';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(tabs=>{
+    const home=tabs.find(t=>new URL(t.url).origin===self.location.origin);
+    return home?home.focus():self.clients.openWindow(url);
   }));
 });
+
+
+
