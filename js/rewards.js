@@ -18,7 +18,8 @@ export const methods = [
   ['litecoin','Litecoin','Litecoin address (LTC)','Use the Litecoin network only.'],
   ['cwallet','Cwallet','Cwallet ID','Send to a Cwallet account.']
 ].map(([code,label,field,hint]) => ({
-  code, label, field, hint, gift:['amazon','itunes','googleplay'].includes(code)
+  code, label, field, hint, gift:['amazon','itunes','googleplay'].includes(code),
+  image:['paypal','binance','bitcoin','googleplay','itunes','litecoin','usdt'].includes(code) ? `assets/${code}.svg` : ''
 }));
 export const method = code => methods.find(x => x.code === code);
 export const minimum = option => Math.max(method(option.code)?.gift ? 5000 : 1, Number(option.min_points) || 1000);

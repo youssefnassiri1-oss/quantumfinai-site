@@ -1,6 +1,7 @@
 
 import {demo} from './config.js';
 import {$, esc, busy, list, row, badge, toast, sound, time, panel, close, confirmAction} from './core.js';
+import {NET_LOGOS, NET_LOGOS_WIDE} from './logos.js';
 
 const categories={all:'All',games:'Games & apps',surveys:'Surveys',mixed:'Offerwalls'};
 const labels={surveys:'Surveys',games:'Games & apps',mixed:'Mixed offers'};
@@ -17,6 +18,8 @@ function category(net) {
   return 'mixed';
 }
 function logo(name) {
+  const src=NET_LOGOS[name];
+  if (src) return `<img class="net-logo${NET_LOGOS_WIDE[name]?' wide':''}" src="${src}" alt="" width="48" height="48" loading="lazy">`;
   const initials=name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
   return `<span class="avatar" aria-hidden="true">${esc(initials)}</span>`;
 }

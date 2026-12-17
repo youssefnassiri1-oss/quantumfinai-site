@@ -29,6 +29,7 @@ export {method, methods, minimum, usd, fmt} from './rewards.js';
 export const icon = (code, size = 26) => {
   const item = method(code);
   if (!item) return '';
+  if (item.image) return `<img src="${item.image}" width="${size}" height="${size}" alt="" loading="lazy">`;
   const words = item.label.replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/);
   const text = ((words[0]?.[0] || '') + (words[1]?.[0] || '')).toUpperCase();
   return `<span class="pay-badge" style="--s:${size}px" aria-hidden="true">${esc(text)}</span>`;
