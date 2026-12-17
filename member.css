@@ -134,3 +134,7 @@ td{max-width:24rem;white-space:normal}
 #dashboard details[open]>div{margin-bottom:.85rem}
 
 
+
+.net-logo{width:3.6rem;height:3.6rem;border-radius:.9rem;object-fit:contain;background:#fff;padding:.32rem;box-shadow:0 1px 3px #2922491a;flex-shrink:0}
+.net-logo.wide{width:5.6rem}
+@media (max-width:750px){.net-logo{width:3.1rem;height:3.1rem}.net-logo.wide{width:4.6rem}}
