@@ -10,15 +10,40 @@ function loadVerification() {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   if (!verification) {
     verification=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async=true;
-      script.onload=()=>window.turnstile.ready(()=>resolve(window.turnstile));
-      script.onerror=()=>{verification=null;reject(Error('Could not load the human check. Reopen sign up to retry.'));};
-      document.head.append(script);
+      const failed=()=>{ verification=null; reject(Error('The Cloudflare human check could not load. Check your connection and reopen Sign up.')); };
+      if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+        const script=document.createElement('script');
+        script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async=true;
+        script.onerror=failed;
+        document.head.append(script);
+      }
+      let tries=0;
+      const timer=setInterval(()=>{
+        tries+=1;
+        if (window.turnstile) {
+          clearInterval(timer);
+          try { window.turnstile.ready(()=>resolve(window.turnstile)); } catch { failed(); }
+        } else if (tries>60) { clearInterval(timer); failed(); }
+      },250);
     });
   }
   return verification;
+}
+function note(box,text) {
+  const el=$('#human-note',box);
+  if (el) el.textContent=text;
+}
+function drawCheck(api,box) {
+  const holder=$('#human',box);
+  if (!holder) return;
+  try {
+    widget=api.render(holder,{sitekey,theme:'light',size:box.clientWidth<300?'compact':'flexible',retry:'auto','refresh-expired':'auto',
+      'expired-callback':()=>fail(Error('Human check expired. Please try again.')),
+      'error-callback':()=>{ note(box,'The Cloudflare check could not load. Reopen Sign up to retry.'); return true; }});
+  } catch {
+    note(box,'The Cloudflare check could not load. Reopen Sign up to retry.');
+  }
 }
 function dispose() {
   if (widget!==undefined) window.turnstile?.remove(widget);
@@ -36,16 +61,14 @@ export function account(mode, enter) {
     ${create ? `<div class="trap" aria-hidden="true"><label>Website<input type="text" tabindex="-1" autocomplete="off" name="website"></label></div>
       <label class="check"><input type="checkbox" name="terms" required><span>I agree to the <a class="link" target="_blank" rel="noopener" href="terms/">Terms of Service</a> and acknowledge the <a class="link" target="_blank" rel="noopener" href="privacy/">Privacy Policy</a>.</span></label>
       <label class="check"><input type="checkbox" name="device" required><span>I allow the one-time device check required to prevent duplicate accounts. It uses a random ID, browser, screen and network information.</span></label>
-      <div id="human"></div>` : '<button class="link" type="button" id="forgot">Forgot password?</button>'}
+      <div class="human-box"><div id="human" style="min-height:65px"></div><p id="human-note" style="margin:.4rem 0 0;font-size:.78rem;opacity:.72">Human check by Cloudflare</p></div>` : '<button class="link" type="button" id="forgot">Forgot password?</button>'}
     <button class="btn" type="submit">${create?'Create account':'Log in'}</button></form>
     <p class="switch">${create?'Already a member?':'New here?'} <button class="link" data-auth="${create?'signin':'signup'}">${create?'Log in':'Sign up'}</button></p>`);
   if (create) {
     loadVerification().then(api=>{
       if (!box.isConnected) return;
-      widget=api.render($('#human',box),{sitekey,theme:'light',size:box.clientWidth<300?'compact':'flexible',
-        'expired-callback':()=>fail(Error('Human check expired. Please try again.')),
-        'error-callback':()=>{fail(Error('Human check unavailable. Please try again later.'));return true;}});
-    }).catch(err=>{ if(box.isConnected) fail(err); });
+      drawCheck(api,box);
+    }).catch(err=>{ if(box.isConnected) note(box,err.message); });
   } else $('#forgot').onclick=()=>requestReset(enter);
   $('form',box).onsubmit=e=>{
     e.preventDefault();
@@ -112,6 +135,5 @@ export function recover(hash,enter) {
   if (hash.get('error_code')) return requestReset(enter,'This link expired or has already been used.');
   setPassword(hash.get('access_token'),enter);
 }
-
 
 
