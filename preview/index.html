@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta name="description" content="Discover games, apps and surveys on QuantumFinAI. Collect points for verified tasks and choose your payout.">
+  <title>QuantumFinAI — Rewards for your time</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ffb547' d='M20 0 38 10V30L20 40 2 30V10Z'/%3E%3Cpath fill='%2312141a' d='M20 8 31 14V26L20 32 9 26V14Z'/%3E%3Cpath fill='%23ffb547' d='M20 19 36 28 32 34 20 26Z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="hex" viewBox="0 0 40 42">
+      <path fill="currentColor" d="M18.3 1.1a3.5 3.5 0 0 1 3.4 0l15 8.6a3.5 3.5 0 0 1 1.8 3V29l-7.3-4.2v-10L20 8.3 8.8 14.8v12.6L20 34l5-2.9 7.3 4.2-10.6 6a3.5 3.5 0 0 1-3.4 0l-15-8.6a3.5 3.5 0 0 1-1.8-3V12.8a3.5 3.5 0 0 1 1.8-3Z"/>
+      <path fill="currentColor" d="m20 14 6.2 3.5v5.4L39 30.3v8.2L13.8 24v-6.5Z"/>
+      <path fill="var(--ink)" opacity=".2" d="m2 11 6.8 3.8v12.6L2 31zM20 21l6.2-3.5v5.4L39 30.3l-7.1-1.8Z"/>
+    </symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="public">
+    <header id="header">
+      <div class="container bar">
+        <a class="brand" href="#home" aria-label="QuantumFinAI home"><svg aria-hidden="true"><use href="#hex"/></svg><span>QuantumFin<span class="accent">AI</span></span></a>
+        <nav class="public-nav" aria-label="Main">
+          <a href="#featured">Offers</a>
+          <a href="#how">How it works</a>
+          <a href="#payments">Payments</a>
+          <a href="#faq">FAQ</a>
+          <a href="#leaders"><i data-icon="trophy"></i>Leaders</a>
+        </nav>
+        <div class="auth-actions">
+          <button class="btn ghost" data-auth="login">Log in</button>
+          <button class="btn primary" data-auth="signup">Sign up</button>
+          <button class="square menu" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
+        </div>
+      </div>
+    </header>
+    <dialog id="drawer" aria-label="Site navigation">
+      <div class="between"><strong>Menu</strong><button class="square" aria-label="Close navigation" data-close><i data-icon="x"></i></button></div>
+      <nav class="drawer-nav" aria-label="Mobile"></nav>
+      <button class="btn primary wide" data-auth="signup">Sign up</button>
+      <button class="btn secondary wide" data-auth="login">Log in</button>
+    </dialog>
+    <main id="main" tabindex="-1">
+      <section id="home" class="hero">
+        <div class="hero-art" aria-hidden="true"></div>
+        <div class="container hero-layout">
+          <div class="pitch">
+            <div class="eyebrow"><i data-icon="spark"></i> New offers every day</div>
+            <h1>Turn your time<br>into <span class="accent">rewards.</span></h1>
+            <p>Play games, try new apps, and take surveys. Earn points for every verified offer and cash out your way.</p>
+            <div class="hero-links">
+              <a class="btn secondary" href="#featured"><i data-icon="grid"></i>Explore offers</a>
+              <a class="text-link" href="#how"><i data-icon="play"></i>How it works</a>
+            </div>
+            <dl class="trust">
+              <div><dt>Members paid</dt><dd><i data-icon="users"></i>84,250+</dd></div>
+              <div><dt>Offers completed</dt><dd><i data-icon="layers"></i>2.4M+</dd></div>
+              <div><dt>Payout methods</dt><dd><i data-icon="wallet"></i><span data-value="methods"></span></dd></div>
+            </dl>
+          </div>
+          <div class="signup panel" id="join">
+            <h2>Get started for free</h2>
+            <div id="signup-form"></div>
+          </div>
+        </div>
+      </section>
+      <section class="container featured" id="featured" aria-labelledby="featured-title" aria-roledescription="carousel">
+        <div class="section-head">
+          <h2 id="featured-title"><i data-icon="flame"></i>Featured offers</h2>
+          <div class="rail-tools">
+            <button data-all class="text-link">View all offers<i data-icon="arrow"></i></button>
+            <button class="square secondary" data-scroll="-1" aria-label="Previous offers" aria-controls="rail"><i data-icon="left"></i></button>
+            <button class="square secondary" data-scroll="1" aria-label="Next offers" aria-controls="rail"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div id="rail" tabindex="0" aria-label="Featured offers, use left and right arrows" role="group"></div>
+        <span class="sr" id="position" aria-live="polite"></span>
+        <button class="btn secondary mobile-all" data-all>View all offers <i data-icon="arrow"></i></button>
+      </section>
+      <section class="container section reveal" id="how" aria-labelledby="how-title">
+        <div class="center"><div class="kicker">How it works</div><h2 id="how-title">From first pick to first payout</h2></div>
+        <ol class="steps">
+          <li><div class="step-img"><i data-icon="grid"></i></div><span>01</span><h3>Find your offer</h3><p>Filter by device and reward. See exactly what each game, app, or survey asks you to do.</p></li>
+          <li><div class="step-img"><i data-icon="checkCircle"></i></div><span>02</span><h3>Complete the task</h3><p>Follow the steps in the offer. Once the partner confirms your progress, your points arrive.</p></li>
+          <li><div class="step-img"><i data-icon="wallet"></i></div><span>03</span><h3>Pick a payout</h3><p>Choose where your earnings go. Redeem points for cash, gift cards, or crypto.</p></li>
+        </ol>
+      </section>
+      <section class="container section reveal" aria-labelledby="benefits">
+        <div class="kicker">Member benefits</div>
+        <h2 id="benefits">More from every offer</h2>
+        <div class="bento">
+          <article class="panel"><div class="graphic points-demo" aria-hidden="true"><div><i data-icon="bolt"></i>Survey approved <b>+450 pts</b></div><div><i data-icon="game"></i>Level complete <b>+2,600 pts</b></div></div><h3>Instant points</h3><p>See your balance rise as soon as a partner approves a task.</p></article>
+          <article class="panel"><div class="graphic big-number" data-value="min"></div><h3>Low cashout minimum</h3><p>Make your first withdrawal with as few as <span data-value="minPts"></span> points.</p></article>
+          <article class="panel"><div class="graphic stack" aria-hidden="true"></div><h3><span data-value="methods"></span> ways to get paid</h3><p>Switch payout methods each time you cash out.</p></article>
+          <article class="panel"><div class="graphic"><div class="donut"><span data-value="share"></span></div></div><h3>A clear member share</h3><p>Keep <span data-value="share"></span> of the partner reward. The amount on each offer is your share.</p></article>
+          <article class="panel"><div class="graphic shield"><i data-icon="shield"></i></div><h3>Verified offers</h3><p>Check the requirements, device, and reward before you start.</p></article>
+          <article class="panel"><div class="graphic mini-board" aria-hidden="true"></div><h3>Weekly leaderboard</h3><p>Compete for a weekly prize with the points you earn from offers.</p></article>
+        </div>
+      </section>
+      <section id="payments" class="section reveal" aria-labelledby="payments-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 id="payments-title">Cash out your way</h2>
+            <p>From <strong data-value="min"></strong> · Minimums vary by method</p>
+          </div>
+          <ul class="payments"></ul>
+        </div>
+      </section>
+      <section id="faq" class="container section reveal" aria-labelledby="faq-title">
+        <div><div class="kicker">FAQ</div><h2 id="faq-title">Common questions</h2></div>
+        <div class="questions"></div>
+      </section>
+    </main>
+    <footer>
+      <div class="container">
+        <div class="footer-main">
+          <div class="footer-brand"><p>Games, apps, and surveys that reward your time.</p></div>
+          <div><h3>Explore</h3><a href="#featured">Offers</a><a href="#how">How it works</a><a href="#leaders">Leaders</a></div>
+          <div><h3>Support</h3><a href="#payments">Payments</a><a href="#faq">FAQ</a><button data-info="help">Help center</button></div>
+          <div><h3>Legal</h3><button data-info="terms">Terms of use</button><button data-info="privacy">Privacy policy</button><button data-info="storage">Cookie settings</button></div>
+        </div>
+        <div class="legal"><span>© <span id="year"></span> QuantumFinAI</span><span id="demo-note">Demo mode · Sample offers and earnings</span><button class="text-link" data-info="locale"><i data-icon="globe"></i>English · USD <i data-icon="down"></i></button></div>
+      </div>
+    </footer>
+  </div>
+  <div id="app" hidden>
+    <aside class="sidebar">
+      <div class="app-brand"></div>
+      <nav class="tabs" aria-label="Workspace" role="tablist" aria-orientation="vertical"></nav>
+      <div class="side-bottom">
+        <div class="panel side-balance"></div>
+        <button class="user-chip" data-go="account"></button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="app-brand"></div>
+        <form role="search" id="global-search" class="field">
+          <button type="submit" aria-label="Search all offers"><i data-icon="search"></i></button>
+          <input type="search" aria-label="Search all offers" placeholder="Search offers…" maxlength="80" autocomplete="off">
+          <kbd>/</kbd>
+        </form>
+        <span class="mode">Demo</span>
+        <button class="square bell" data-notifications aria-label="Notifications" aria-haspopup="dialog"><i data-icon="bell"></i></button>
+        <button class="avatar" aria-label="Open account" data-go="account"></button>
+      </header>
+      <section class="ticker" aria-label="Recent member earnings">
+        <div class="live"><span></span>Live</div>
+        <div class="tape"><div class="track"></div></div>
+        <button class="square" id="pause" aria-label="Pause activity" aria-pressed="false"><i data-icon="pause"></i></button>
+      </section>
+      <main id="app-main" tabindex="-1"><div role="tabpanel" tabindex="0" id="view"></div></main>
+    </div>
+    <nav role="tablist" class="tabs bottom" aria-label="Workspace"></nav>
+  </div>
+  <dialog id="modal" aria-labelledby="dialog-title">
+    <div class="between"><h2 id="dialog-title"></h2><button data-close class="square secondary" aria-label="Close dialog"><i data-icon="x"></i></button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="notice" role="status" aria-atomic="true"></div>
+  <noscript>Please enable JavaScript to explore offers and use the account tools.</noscript>
+</body>
+</html>
