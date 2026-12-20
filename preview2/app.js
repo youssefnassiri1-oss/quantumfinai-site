@@ -162,7 +162,7 @@ function paintRail() {
   rail.innerHTML = partners.slice(0,8).map(p => `<article class="offer panel">
     <div class="art wall-art"><span class="mono" aria-hidden="true">${esc(monogram(p.name))}</span><span class="network">Offerwall</span></div>
     <div class="card-body"><h3>${esc(p.name)}</h3>
-    <div class="between"><div><span class="points">${esc((p.description||'Surveys, apps and games').slice(0,42))}</span><span class="value">Paid per verified task</span></div>
+    <div class="between"><div><span class="points wall-note">${esc((p.description||'Surveys, apps and games').split(/[.|]/)[0].slice(0,30))}</span><span class="value">Per verified task</span></div>
     <button class="btn start" data-auth="signup" aria-label="Join to open ${esc(p.name)}">Join</button></div></div></article>`).join('');
 }
 
