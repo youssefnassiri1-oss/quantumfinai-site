@@ -521,6 +521,27 @@ function saveSession(data) {
   return data.user;
 }
 function demoUser(email) { return {user:{id:'demo:'+email.toLowerCase(),email}}; }
+// One place for the sign-in call: the token is verified server-side by our edge function.
+async function signinCall(email, password, token) {
+  const r = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/signin', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY},
+    body: JSON.stringify({email, password, token})
+  });
+  const d = await r.json().catch(()=>({}));
+  return {ok:r.ok, error:d.error || 'Could not sign in', data:d};
+}
+// Turnstile issues a fresh token after a reset for a visitor who already passed.
+async function waitToken(ms = 6000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const t = tsToken('hero-ts') || tsToken('dialog-ts');
+    if (t) return t;
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return '';
+}
+
 const auth = {
   // Sign-up goes through the same edge function the live site calls: it runs the human
   // check, records the device check and consent, and returns a session.
@@ -537,9 +558,13 @@ const auth = {
     if (!r.ok) throw Error(d.error || 'Could not create the account');
     if (d.session && d.session.access_token) sessWrite(d.session);
     else {
-      const [r2,d2] = await sbPost('/auth/v1/token?grant_type=password',{email,password});
-      if (!r2.ok) throw Error(d2.error_description || d2.msg || 'Account created. Please log in.');
-      sessWrite(d2);
+      // The account exists but no session came back. The raw password grant is captcha-gated
+      // now, so take a fresh token and sign in through the same function as everyone else.
+      tsReset('hero-ts'); tsReset('dialog-ts');
+      const fresh = await waitToken(6000);
+      const res = fresh ? await signinCall(email, password, fresh) : {ok:false};
+      if (!res.ok) throw Error('Your account is ready. Please complete the human check and sign in.');
+      sessWrite(res.data);
     }
     sendVerify();
     return await auth.getSession();
@@ -549,14 +574,9 @@ const auth = {
   async signIn(email,password){
     const cap = tsToken('dialog-ts') || tsToken('hero-ts');
     if (!cap) throw Error('Please complete the human check first.');
-    const r = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/signin', {
-      method:'POST',
-      headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY},
-      body: JSON.stringify({email, password, token:cap})
-    });
-    const d = await r.json().catch(()=>({}));
-    if (!r.ok) throw Error(d.error || 'Could not sign in');
-    sessWrite(d);
+    const {ok, error, data} = await signinCall(email, password, cap);
+    if (!ok) throw Error(error);
+    sessWrite(data);
     return await auth.getSession();
   },
   async signOut(){
