@@ -95,7 +95,7 @@ const tsReset = id => { if (window.turnstile && TSW[id]!==undefined) { try { tur
 // Nothing on the public page is a hardcoded figure. Each value below comes from a
 // read-only function in the Supabase project, or shows a dash when it is unavailable.
 // Demo numbers exist only inside the demo account and never reach these slots.
-const LIVE = { stats:null, activity:[], leaders:[], partners:[], loaded:false, error:null, at:0 };
+const LIVE = { stats:null, activity:[], leaders:[], partners:[], methods:[], loaded:false, error:null, at:0 };
 // Launch baselines the owner chose. The live count from public_stats() is added on top.
 const BASELINE = { members_paid: 84250, completed_offers: 2400000, paid_total_usd: 0 };
 function api(path, body) {
@@ -108,13 +108,14 @@ function api(path, body) {
 }
 async function loadLive() {
   try {
-    const [stats, activity, leaders, partners] = await Promise.all([
+    const [stats, activity, leaders, partners, methods] = await Promise.all([
       api('rpc/public_stats', {}),
       api('rpc/recent_activity', {p_limit:12}),
       api('rpc/weekly_leaders', {p_limit:20}),
-      api('partners?select=name,description,website,status&active=eq.true&status=eq.partner&order=name')
+      api('partners?select=name,description,website,status&active=eq.true&status=eq.partner&order=name'),
+      api('withdrawal_methods?select=code,label,min_points&active=eq.true&order=label')
     ]);
-    Object.assign(LIVE, {stats, activity, leaders, partners:Array.isArray(partners)?partners:[], loaded:true, error:null, at:Date.now()});
+    Object.assign(LIVE, {stats, activity, leaders, partners:Array.isArray(partners)?partners:[], methods:Array.isArray(methods)?methods:[], loaded:true, error:null, at:Date.now()});
   } catch (e) {
     LIVE.error = String((e && e.message) || e);
   }
@@ -135,6 +136,8 @@ function paintLive() {
   put('members_paid', s ? plus(BASELINE.members_paid, s.members_paid) : '—');
   put('completed_offers', s ? plus(BASELINE.completed_offers, s.completed_offers) : '—');
   paintRail();
+  if (applyMethods(LIVE.methods)) paintMethods();
+  else if (LIVE.error) { const p = document.getElementById('payments'); if (p) p.hidden = true; }
   const track = document.querySelector('.track');
   if (track) {
     const rows = LIVE.activity || [];
@@ -158,6 +161,22 @@ function wallCard(p) {
     ${url?`<a class="btn start" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(p.name)}">Open</a>`:`<span class="btn start" aria-disabled="true">Soon</span>`}</div></div></article>`;
 }
 
+// The payout list always comes from the database, so the page never advertises a method
+// that is switched off. Labels are shortened for the band, marks fall back to the coin.
+const METHOD_MARK = {paypal:'paypal', amazon:'amazon', googleplay:'play', itunes:'apple', binance:'btc', bitcoin:'btc', litecoin:'eth', cwallet:'usdc', usdt:'usdc'};
+const shortMethod = label => String(label||'').replace(/\s*\([^)]*\)/,'').replace(/\s*gift card$/i,'').replace(/^Apple \/ iTunes$/,'Apple / iTunes').trim();
+function applyMethods(rows) {
+  if (!Array.isArray(rows) || !rows.length) return false;
+  WITHDRAW_METHODS.length = 0;
+  rows.forEach(m => WITHDRAW_METHODS.push({id:m.code, mark:METHOD_MARK[m.code]||'btc', label:shortMethod(m.label), minPoints:Number(m.min_points)||1000, processing:'Reviewed before payout'}));
+  return true;
+}
+function paintMethods() {
+  const list = document.querySelector('.payments');
+  if (list) list.innerHTML = WITHDRAW_METHODS.map(m => `<li>${paymentMark(m.mark||m.id)}${esc(m.label)}</li>`).join('');
+  const tile = document.querySelector('[data-value="methods"]');
+  if (tile) tile.textContent = WITHDRAW_METHODS.length;
+}
 // INTEGRATION: FEATURED WALLS
 // The rail shows the real active partners. No invented offers and no invented point
 // values: a partner appears only when it is active in the database, and the section
@@ -990,11 +1009,7 @@ async function loadMember(){
       db('withdrawal_methods?select=code,label,min_points&active=eq.true&order=label')
     ]);
     // The payout list is the live active list, not a copy: same codes the request function expects.
-    if (Array.isArray(methods) && methods.length) {
-      const mark = c => ({paypal:'paypal', amazon:'amazon', googleplay:'play', itunes:'apple'}[c] || 'btc');
-      WITHDRAW_METHODS.length = 0;
-      methods.forEach(m => WITHDRAW_METHODS.push({id:m.code, mark:mark(m.code), label:m.label, minPoints:Number(m.min_points)||1000, processing:'Reviewed before payout'}));
-    }
+    if (applyMethods(methods)) paintMethods();
     if (prof && prof.balance !== undefined && prof.balance !== null) LIVE_BALANCE = Math.max(0, Number(prof.balance));
     if (prof && prof.name) profile.name = prof.name;
     if (Array.isArray(led)) profile.history = led.filter(r=>Number(r.delta)>0).map(r=>({title:r.offer_name || String(r.reason||'Reward').replace(/_/g,' '), points:Number(r.delta), day:String(r.created_at).slice(0,10), status:'recorded'}));
