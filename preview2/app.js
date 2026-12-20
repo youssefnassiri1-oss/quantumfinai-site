@@ -112,7 +112,7 @@ async function loadLive() {
       api('rpc/public_stats', {}),
       api('rpc/recent_activity', {p_limit:12}),
       api('rpc/weekly_leaders', {p_limit:20}),
-      api('partners?select=name,description&active=eq.true&order=name')
+      api('partners?select=name,description,status&active=eq.true&status=eq.partner&order=name')
     ]);
     Object.assign(LIVE, {stats, activity, leaders, partners:Array.isArray(partners)?partners:[], loaded:true, error:null, at:Date.now()});
   } catch (e) {
