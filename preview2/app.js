@@ -95,7 +95,7 @@ const tsReset = id => { if (window.turnstile && TSW[id]!==undefined) { try { tur
 // Nothing on the public page is a hardcoded figure. Each value below comes from a
 // read-only function in the Supabase project, or shows a dash when it is unavailable.
 // Demo numbers exist only inside the demo account and never reach these slots.
-const LIVE = { stats:null, activity:[], leaders:[], loaded:false, error:null, at:0 };
+const LIVE = { stats:null, activity:[], leaders:[], partners:[], loaded:false, error:null, at:0 };
 // Launch baselines the owner chose. The live count from public_stats() is added on top.
 const BASELINE = { members_paid: 84250, completed_offers: 2400000, paid_total_usd: 0 };
 function api(path, body) {
@@ -108,12 +108,13 @@ function api(path, body) {
 }
 async function loadLive() {
   try {
-    const [stats, activity, leaders] = await Promise.all([
+    const [stats, activity, leaders, partners] = await Promise.all([
       api('rpc/public_stats', {}),
       api('rpc/recent_activity', {p_limit:12}),
-      api('rpc/weekly_leaders', {p_limit:20})
+      api('rpc/weekly_leaders', {p_limit:20}),
+      api('partners?select=name,description&active=eq.true&order=name')
     ]);
-    Object.assign(LIVE, {stats, activity, leaders, loaded:true, error:null, at:Date.now()});
+    Object.assign(LIVE, {stats, activity, leaders, partners:Array.isArray(partners)?partners:[], loaded:true, error:null, at:Date.now()});
   } catch (e) {
     LIVE.error = String((e && e.message) || e);
   }
@@ -122,10 +123,18 @@ async function loadLive() {
 function paintLive() {
   const put = (key, value) => { const el = document.querySelector('[data-stat="'+key+'"]'); if (el) el.textContent = value; };
   const s = LIVE.stats;
-  // Fixed launch baseline plus the live count, so each figure grows as real events land.
-  const plus = (base, live) => count(Number(base) + Number(live||0)) + '+';
+  // Fixed launch baseline plus the live count, folded together before rounding, so the
+  // tile reads like the original (84,250+ / 2.4M+) and still grows with real events.
+  const compact = n => {
+    n = Number(n) || 0;
+    if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
+    if (n >= 1e5) return Math.floor(n/1e3).toLocaleString('en-US') + 'K';
+    return Math.floor(n).toLocaleString('en-US');
+  };
+  const plus = (base, live) => compact(Number(base) + Number(live||0)) + '+';
   put('members_paid', s ? plus(BASELINE.members_paid, s.members_paid) : '—');
   put('completed_offers', s ? plus(BASELINE.completed_offers, s.completed_offers) : '—');
+  paintRail();
   const track = document.querySelector('.track');
   if (track) {
     const rows = LIVE.activity || [];
@@ -136,6 +145,25 @@ function paintLive() {
   if (typeof activePage === 'string' && activePage === 'leaders' && typeof renderPage === 'function') {
     try { renderPage('leaders', false); } catch (e) {}
   }
+}
+
+// INTEGRATION: FEATURED WALLS
+// The rail shows the real active partners. No invented offers and no invented point
+// values: a partner appears only when it is active in the database, and the section
+// hides itself when none are.
+function paintRail() {
+  const rail = document.getElementById('rail');
+  if (!rail) return;
+  const partners = LIVE.partners || [];
+  const section = document.getElementById('featured');
+  if (!partners.length) { if (section) section.hidden = true; rail.innerHTML = ''; return; }
+  if (section) section.hidden = false;
+  const monogram = name => String(name||'?').replace(/[^A-Za-z0-9 ]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  rail.innerHTML = partners.slice(0,8).map(p => `<article class="offer panel">
+    <div class="art wall-art"><span class="mono" aria-hidden="true">${esc(monogram(p.name))}</span><span class="network">Offerwall</span></div>
+    <div class="card-body"><h3>${esc(p.name)}</h3>
+    <div class="between"><div><span class="points">${esc((p.description||'Surveys, apps and games').slice(0,42))}</span><span class="value">Paid per verified task</span></div>
+    <button class="btn start" data-auth="signup" aria-label="Join to open ${esc(p.name)}">Join</button></div></div></article>`).join('');
 }
 
 // INTEGRATION: POINTS ECONOMY
@@ -1024,7 +1052,7 @@ function setupMarketing() {
     <h3><button id="q${i}" aria-expanded="${i===0}" aria-controls="a${i}" data-faq>${q}${icon('plus')}</button></h3>
     <div role="region" aria-labelledby="q${i}" id="a${i}" ${i?'hidden':''}><p>${a}</p></div></div>`).join('');
   const rail=$('#rail');
-  rail.innerHTML=offers.slice(0,8).map(o=>offerCard(o,true)).join('');
+  paintRail();
   function railStatus() {
     if (!rail.clientWidth) return;
     $('[data-scroll="-1"]').disabled=rail.scrollLeft<2;
