@@ -653,4 +653,5 @@ legend { margin-bottom:20px; font-size:18px; font-weight:600; letter-spacing:-.0
 
 /* Featured wall cards: monogram instead of an invented offer image */
 .wall-art{display:grid;place-items:center;position:relative;background:linear-gradient(135deg,#1a2350,#0e1428)}
-.wall-art .mono{font:700 34px/1 Inter,sans-serif;letter-spacing:.02em;color:#c9d3f5;opacity:.9}
+.wall-art .mono{font:700 26px/1 Inter,sans-serif;letter-spacing:.02em;color:#c9d3f5;opacity:.8}
+.wall-note{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
