@@ -650,3 +650,7 @@ legend { margin-bottom:20px; font-size:18px; font-weight:600; letter-spacing:-.0
 .consent label{display:flex;gap:8px;align-items:flex-start;line-height:1.35}
 .consent input[type=checkbox]{margin-top:3px;accent-color:var(--accent)}
 .ts{min-height:65px}
+
+/* Featured wall cards: monogram instead of an invented offer image */
+.wall-art{display:grid;place-items:center;position:relative;background:linear-gradient(135deg,#1a2350,#0e1428)}
+.wall-art .mono{font:700 34px/1 Inter,sans-serif;letter-spacing:.02em;color:#c9d3f5;opacity:.9}
