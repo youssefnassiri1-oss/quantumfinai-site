@@ -75,19 +75,29 @@ async function signupDevice(){
     proxy:null};
 }
 // Turnstile human check, the same site key the live site renders, only inside sign-up.
-const TSW = {};
+const TSW = {}, TSC = {};
 function tsRender(id){
-  if (TSW[id] !== undefined) return;
   const el = document.getElementById(id);
   if (!el) return;
+  // Re-rendering a view replaces the container, and the old widget id dies with it.
+  // Render again instead of keeping a dead id around.
+  if (TSW[id] !== undefined && TSC[id] === el) return;
+  if (TSW[id] !== undefined) { try { turnstile.remove(TSW[id]); } catch(_) {} delete TSW[id]; }
   if (!window.turnstile) { // the script is deferred; try again shortly
     if (!tsRender.waiting) tsRender.waiting = setInterval(() => { if (window.turnstile) { clearInterval(tsRender.waiting); tsRender.waiting = null; tsRender(id); } }, 300);
     return;
   }
-  try { TSW[id] = turnstile.render(el, {sitekey:TS_KEY, theme:'dark', retry:'auto', 'retry-interval':4000, 'refresh-expired':'auto'}); } catch(_) {}
+  try { TSW[id] = turnstile.render(el, {sitekey:TS_KEY, theme:'dark', retry:'auto', 'retry-interval':4000, 'refresh-expired':'auto'}); TSC[id] = el; } catch(_) {}
 }
 window.addEventListener('load', () => { tsRender('hero-ts'); if (document.getElementById('dialog-ts')) tsRender('dialog-ts'); });
-const tsToken = id => (window.turnstile && TSW[id]!==undefined) ? turnstile.getResponse(TSW[id]) : '';
+// Never throws: reading a widget whose container is gone used to raise inside the submit
+// handler, so the button looked dead.
+const tsToken = id => {
+  if (!window.turnstile || TSW[id] === undefined) return '';
+  if (!TSC[id] || !TSC[id].isConnected) return '';
+  try { return turnstile.getResponse(TSW[id]) || ''; } catch(_) { return ''; }
+};
+const tsAny = () => tsToken('dialog-ts') || tsToken('hero-ts');
 const tsReset = id => { if (window.turnstile && TSW[id]!==undefined) { try { turnstile.reset(TSW[id]); } catch(_) {} } };
 
 
@@ -532,12 +542,12 @@ async function signinCall(email, password, token) {
   return {ok:r.ok, error:d.error || 'Could not sign in', data:d};
 }
 // Turnstile issues a fresh token after a reset for a visitor who already passed.
-async function waitToken(ms = 6000) {
+async function waitToken(ms = 8000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
-    const t = tsToken('hero-ts') || tsToken('dialog-ts');
+    const t = tsAny();
     if (t) return t;
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, 250));
   }
   return '';
 }
@@ -546,7 +556,7 @@ const auth = {
   // Sign-up goes through the same edge function the live site calls: it runs the human
   // check, records the device check and consent, and returns a session.
   async signUp(email,password,name){
-    const cap = tsToken('hero-ts') || tsToken('dialog-ts');
+    const cap = tsAny() || await waitToken(8000);
     if (!cap) throw Error('Please complete the human check first.');
     const dev = await signupDevice();
     const r = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/signup', {
@@ -572,10 +582,35 @@ const auth = {
   // Sign-in goes through our own edge function, which verifies the Turnstile token
   // server-side before it checks the password. No token, no session.
   async signIn(email,password){
-    const cap = tsToken('dialog-ts') || tsToken('hero-ts');
+    // The widget may still be solving when the form is sent: wait for it rather than
+    // telling the visitor to do it again.
+    const cap = tsAny() || await waitToken(8000);
     if (!cap) throw Error('Please complete the human check first.');
-    const {ok, error, data} = await signinCall(email, password, cap);
-    if (!ok) throw Error(error);
+    // Supabase Auth verifies the Turnstile token itself (Attack Protection -> Captcha), so
+    // the page goes straight to it: one round trip instead of browser -> edge function -> auth.
+    let data = null, fallback = null;
+    try {
+      const base = CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const r = await fetch(base + '/auth/v1/token?grant_type=password', {
+        method:'POST',
+        headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_ANON_KEY},
+        body: JSON.stringify({email, password, gotrue_meta_security:{captcha_token:cap}}),
+        signal: AbortSignal.timeout(15000)
+      });
+      const d = await r.json().catch(()=>({}));
+      if (r.ok && d.access_token) data = d;
+      else if (r.status === 400 || r.status === 401) throw Error(d.msg || d.error_description || d.message || 'Wrong email or password');
+      else fallback = d.msg || ('Auth answered ' + r.status);
+    } catch (e) {
+      if (e && e.name === 'Error' && /Wrong|Invalid|credentials|password|expired/i.test(e.message) && !/^Auth answered/.test(e.message)) throw e;
+      fallback = (e && e.message) || 'Network error';
+    }
+    if (!data) {
+      // Fallback only: our edge function runs the same human check server-side.
+      const res = await signinCall(email, password, cap);
+      if (!res.ok) throw Error(res.error || fallback || 'Could not sign in');
+      data = res.data;
+    }
     sessWrite(data);
     return await auth.getSession();
   },
@@ -701,6 +736,7 @@ function notify(message) {
   $('#notice').textContent = message;
   toastTimer = setTimeout(()=>$('#notice').textContent='',4000);
 }
+let dialogOpenedAt = 0;
 function openDialog(title, body, size='') {
   if (drawer.open) drawer.close();
   if (!modal.open) dialogReturn = document.activeElement;
@@ -708,6 +744,7 @@ function openDialog(title, body, size='') {
   $('#dialog-title').textContent = title;
   $('#dialog-body').innerHTML = body;
   if (!modal.open) modal.showModal();
+  dialogOpenedAt = performance.now();
   modal.scrollTop = 0;
   ($('[autofocus]',modal) || $('[data-close]',modal)).focus({preventScroll:true});
 }
@@ -718,11 +755,23 @@ modal.addEventListener('close',()=>{
   destination = null;
 });
 drawer.addEventListener('close',()=>$('.menu').setAttribute('aria-expanded','false'));
+// A tap that opens a panel can deliver a second click on the backdrop (the ghost click a
+// phone produces after the panel appears). That used to close the sign-in dialog the moment
+// it opened and drop the visitor back on the sign-up card. Only a real gesture that starts
+// on the backdrop closes a panel now.
 [drawer,modal].forEach(dialog=>{
-  dialog.addEventListener('click',e=>{
-    if (e.target!==dialog) return;
+  let startedOutside = false;
+  const outside = e => {
     const box = dialog.getBoundingClientRect();
-    if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) dialog.close();
+    return e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom;
+  };
+  dialog.addEventListener('pointerdown', e => { startedOutside = e.target===dialog && outside(e); }, true);
+  dialog.addEventListener('click', e => {
+    if (e.target!==dialog) return;
+    if (!e.isTrusted) return;                              // synthetic clicks never close a panel
+    if (performance.now()-dialogOpenedAt < 600) return;     // not the tap that just opened it
+    if (!startedOutside) return;                           // the gesture has to begin on the backdrop
+    if (outside(e)) dialog.close();
   });
 });
 
@@ -782,17 +831,18 @@ async function submitAuth(form) {
     if (form.elements.legal && !form.elements.legal.checked) { status.textContent='Please agree to the Terms and the Privacy Policy.'; return; }
     if (form.elements.device && !form.elements.device.checked) { status.textContent='Please allow the one-time device check.'; return; }
   }
-  if (!tsToken('hero-ts') && !tsToken('dialog-ts')) { status.textContent='Please complete the human check first.'; return; }
   const intent = destination;
-  submit.disabled = true;
-  status.textContent = 'Please wait…';
+  const label = submit.innerHTML;
+  submit.disabled = true;                       // state changes on the tap, before any network
+  submit.innerHTML = signup ? 'Creating account…' : 'Logging in…';
+  status.textContent = '';
   try {
     const account = await auth[signup?'signUp':'signIn'](email,password,name);
     form.reset();
     status.textContent = account ? '' : 'Check your inbox to confirm your email, then log in.';
     if (account) enter(account,intent);
   } catch (error) { status.textContent = error.message || 'Could not connect. Try again.'; }
-  finally { submit.disabled = false; }
+  finally { submit.disabled = false; submit.innerHTML = label; }
 }
 
 function cover(o) {
