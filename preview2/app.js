@@ -76,11 +76,16 @@ async function signupDevice(){
 // Turnstile human check, the same site key the live site renders, only inside sign-up.
 const TSW = {};
 function tsRender(id){
-  if (TSW[id] !== undefined || !window.turnstile) return;
+  if (TSW[id] !== undefined) return;
   const el = document.getElementById(id);
   if (!el) return;
+  if (!window.turnstile) { // the script is deferred; try again shortly
+    if (!tsRender.waiting) tsRender.waiting = setInterval(() => { if (window.turnstile) { clearInterval(tsRender.waiting); tsRender.waiting = null; tsRender(id); } }, 300);
+    return;
+  }
   try { TSW[id] = turnstile.render(el, {sitekey:TS_KEY, theme:'dark', retry:'auto', 'retry-interval':4000, 'refresh-expired':'auto'}); } catch(_) {}
 }
+window.addEventListener('load', () => { tsRender('hero-ts'); if (document.getElementById('dialog-ts')) tsRender('dialog-ts'); });
 const tsToken = id => (window.turnstile && TSW[id]!==undefined) ? turnstile.getResponse(TSW[id]) : '';
 const tsReset = id => { if (window.turnstile && TSW[id]!==undefined) { try { turnstile.reset(TSW[id]); } catch(_) {} } };
 
