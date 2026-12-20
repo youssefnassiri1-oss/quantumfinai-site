@@ -112,7 +112,7 @@ async function loadLive() {
       api('rpc/public_stats', {}),
       api('rpc/recent_activity', {p_limit:12}),
       api('rpc/weekly_leaders', {p_limit:20}),
-      api('partners?select=name,description,status&active=eq.true&status=eq.partner&order=name')
+      api('partners?select=name,description,website,status&active=eq.true&status=eq.partner&order=name')
     ]);
     Object.assign(LIVE, {stats, activity, leaders, partners:Array.isArray(partners)?partners:[], loaded:true, error:null, at:Date.now()});
   } catch (e) {
@@ -145,6 +145,17 @@ function paintLive() {
   if (typeof activePage === 'string' && activePage === 'leaders' && typeof renderPage === 'function') {
     try { renderPage('leaders', false); } catch (e) {}
   }
+}
+
+// A member offer page shows the real partner walls, never the sample catalogue.
+function wallCard(p) {
+  const mono = String(p.name||'?').replace(/[^A-Za-z0-9 ]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  const url = p.website && /^https?:\/\//i.test(p.website) ? p.website : '';
+  return `<article class="offer panel">
+    <div class="art wall-art"><span class="mono" aria-hidden="true">${esc(mono)}</span><span class="network">Offerwall</span></div>
+    <div class="card-body"><h3>${esc(p.name)}</h3>
+    <div class="between"><div><span class="points wall-note">${esc(String(p.description||'Surveys, apps and games').split(/[.|]/)[0].slice(0,30))}</span><span class="value">Per verified task</span></div>
+    ${url?`<a class="btn start" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(p.name)}">Open</a>`:`<span class="btn start" aria-disabled="true">Soon</span>`}</div></div></article>`;
 }
 
 // INTEGRATION: FEATURED WALLS
@@ -811,6 +822,15 @@ function filterOffers(reset=false) {
   if (!form) return;
   if (reset) limit = 8;
   const {q,network,category,device,sort} = Object.fromEntries(new FormData(form));
+  if (!MOCK) {
+    const walls = (LIVE.partners || []).filter(p => !q.trim() || (p.name+' '+(p.description||'')).toLowerCase().includes(q.trim().toLowerCase()));
+    const grid = $('.catalog-grid');
+    if (grid) grid.innerHTML = walls.length ? walls.map(wallCard).join('')
+      : `<div class="empty panel">${icon('grid')}<h3>No partner walls are live right now</h3><p>New walls appear here the moment a partner goes live. Nothing is shown until then.</p></div>`;
+    const countEl = $('.result-count span');
+    if (countEl) countEl.textContent = `${walls.length} partner wall${walls.length===1?'':'s'}`;
+    return;
+  }
   const results = offers.filter(o=>(!network||network===o.network)&&(!category||category===o.category)&&
     (!device||o.device==='All devices'||device===o.device)&&
     [o.name,o.category,o.partner,o.task].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
