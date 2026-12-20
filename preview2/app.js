@@ -8,7 +8,8 @@ const CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_F4LnZ_xwqjOHEU_k9GdaEQ_uL2lctJq'
 };
 // The preview stays in local demo mode; remove PREVIEW_DEMO once it replaces the live home page.
-const PREVIEW_DEMO = location.pathname.startsWith('/preview') || ['localhost','127.0.0.1'].includes(location.hostname);
+// Demo mode is opt-in only (?demo=1 or a local host). The preview path runs on real data.
+const PREVIEW_DEMO = new URLSearchParams(location.search).has('demo') || ['localhost','127.0.0.1'].includes(location.hostname);
 const MOCK = PREVIEW_DEMO || !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;
 
 // INTEGRATION: MEMBER SESSION
