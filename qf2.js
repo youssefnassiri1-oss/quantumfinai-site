@@ -544,9 +544,18 @@ const auth = {
     sendVerify();
     return await auth.getSession();
   },
+  // Sign-in goes through our own edge function, which verifies the Turnstile token
+  // server-side before it checks the password. No token, no session.
   async signIn(email,password){
-    const [r,d] = await sbPost('/auth/v1/token?grant_type=password',{email,password});
-    if (!r.ok) throw Error(/invalid/i.test(d.error_description||d.msg||'') ? 'Wrong email or password' : (d.error_description||d.msg||'Could not sign in'));
+    const cap = tsToken('dialog-ts') || tsToken('hero-ts');
+    if (!cap) throw Error('Please complete the human check first.');
+    const r = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/signin', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY},
+      body: JSON.stringify({email, password, token:cap})
+    });
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw Error(d.error || 'Could not sign in');
     sessWrite(d);
     return await auth.getSession();
   },
@@ -723,11 +732,11 @@ function authForm(mode, inline=false) {
     <label for="${prefix}-password">Password</label>
     <div class="field">${icon('lock')}<input id="${prefix}-password" name="password" type="password" autocomplete="${signup?'new':'current'}-password" minlength="${signup?8:1}" required placeholder="${passwordHint}">
     <button type="button" class="eye" aria-label="Show password" aria-pressed="false" data-eye>${icon('eye')}</button></div>
-    ${signup?`<div class="consent">
-      <label><input type="checkbox" name="legal" required> I agree to the Terms and the Privacy Policy</label>
-      <label><input type="checkbox" name="device" required> Allow the one-time device check (one account per person)</label>
+    <div class="consent">
+      ${signup?`<label><input type="checkbox" name="legal" required> I agree to the Terms and the Privacy Policy</label>
+      <label><input type="checkbox" name="device" required> Allow the one-time device check (one account per person)</label>`:''}
       <div id="${prefix}-ts" class="ts" aria-label="Human check"></div>
-    </div>`:''}
+    </div>
     <div class="form-status" role="status"></div>
     <button type="submit" class="btn primary wide">${signup?'Create free account':'Log in'} ${icon('arrow')}</button>
   </form>
@@ -739,7 +748,7 @@ function authForm(mode, inline=false) {
 function showAuth(mode, next) {
   destination = next || destination;
   openDialog(mode==='signup'?'Create your account':'Welcome back', authForm(mode));
-  if (mode==='signup') tsRender('dialog-ts');
+  tsRender('dialog-ts');
 }
 async function submitAuth(form) {
   const submit = $('button[type="submit"]',form);
@@ -752,8 +761,8 @@ async function submitAuth(form) {
     if (!name) { status.textContent='Enter your name.'; return; }
     if (form.elements.legal && !form.elements.legal.checked) { status.textContent='Please agree to the Terms and the Privacy Policy.'; return; }
     if (form.elements.device && !form.elements.device.checked) { status.textContent='Please allow the one-time device check.'; return; }
-    if (!tsToken('hero-ts') && !tsToken('dialog-ts')) { status.textContent='Please complete the human check first.'; return; }
   }
+  if (!tsToken('hero-ts') && !tsToken('dialog-ts')) { status.textContent='Please complete the human check first.'; return; }
   const intent = destination;
   submit.disabled = true;
   status.textContent = 'Please wait…';
