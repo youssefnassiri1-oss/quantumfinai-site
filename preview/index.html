@@ -44,6 +44,58 @@
     <dialog id="drawer" aria-label="Site navigation">
       <div class="between"><strong>Menu</strong><button class="square" aria-label="Close navigation" data-close><i data-icon="x"></i></button></div>
       <nav class="drawer-nav" aria-label="Mobile"></nav>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080d1a">
+  <meta name="description" content="Discover games, apps and surveys on QuantumFinAI. Collect points for verified tasks and choose your payout.">
+  <title>QuantumFinAI — Rewards for your time</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ffb547' d='M20 0 38 10V30L20 40 2 30V10Z'/%3E%3Cpath fill='%2312141a' d='M20 8 31 14V26L20 32 9 26V14Z'/%3E%3Cpath fill='%23ffb547' d='M20 19 36 28 32 34 20 26Z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="hex" viewBox="0 0 96 96">
+      <defs>
+        <linearGradient id="qg" x1="0" y1="96" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#5B4DFF"/><stop offset="1" stop-color="#22D3EE"/>
+        </linearGradient>
+      </defs>
+      <path d="M48 7 L83.5 27.5 V68.5 L48 89 L12.5 68.5 V27.5 Z" fill="none" stroke="url(#qg)" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="48" cy="46" r="14.5" fill="none" stroke="url(#qg)" stroke-width="6.5"/>
+      <path d="M55.5 53.5 L64 62" fill="none" stroke="url(#qg)" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M22 58 A26 26 0 0 1 70 30" fill="none" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+      <circle cx="70" cy="30" r="3.4" fill="#22D3EE"/>
+    </symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="public">
+    <header id="header">
+      <div class="container bar">
+        <a class="brand" href="#home" aria-label="QuantumFinAI home"><svg aria-hidden="true"><use href="#hex"/></svg><span>QuantumFin<span class="accent">AI</span></span></a>
+        <nav class="public-nav" aria-label="Main">
+          <a href="#featured">Offers</a>
+          <a href="#how">How it works</a>
+          <a href="#payments">Payments</a>
+          <a href="#faq">FAQ</a>
+          <a href="#leaders"><i data-icon="trophy"></i>Leaders</a>
+        </nav>
+        <div class="auth-actions">
+          <button class="btn ghost" data-auth="login">Log in</button>
+          <button class="btn primary" data-auth="signup">Sign up</button>
+          <button class="square menu" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><i data-icon="menu"></i></button>
+        </div>
+      </div>
+    </header>
+    <dialog id="drawer" aria-label="Site navigation">
+      <div class="between"><strong>Menu</strong><button class="square" aria-label="Close navigation" data-close><i data-icon="x"></i></button></div>
+      <nav class="drawer-nav" aria-label="Mobile"></nav>
       <button class="btn primary wide" data-auth="signup">Sign up</button>
       <button class="btn secondary wide" data-auth="login">Log in</button>
     </dialog>
