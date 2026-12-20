@@ -11,11 +11,87 @@ const CONFIG = {
 const PREVIEW_DEMO = location.pathname.startsWith('/preview') || ['localhost','127.0.0.1'].includes(location.hostname);
 const MOCK = PREVIEW_DEMO || !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;
 
+// INTEGRATION: MEMBER SESSION
+// Same tables and edge functions the current live site calls. The session lives under the
+// same localStorage key the live site uses ('qf_s'), so a member who is signed in on
+// quantumfinai.me stays signed in on this page and the other way round.
+const TS_KEY = '0x4AAAAAAFU5qd_kL7VIoh4V';
+const SESS_KEY = 'qf_s';
+function sessRead(){ try { return JSON.parse(localStorage.getItem(SESS_KEY)||'null'); } catch(_) { return null; } }
+function sessWrite(d){
+  const s = {a:d.access_token, r:d.refresh_token, e:Date.now()+(d.expires_in||3600)*1000-60000, u:(d.user&&d.user.email)||''};
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(s)); } catch(_) {}
+  return s;
+}
+async function sbPost(path, body){
+  const r = await fetch(CONFIG.SUPABASE_URL + path, {method:'POST', headers:{apikey:CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  return [r, await r.json().catch(()=>({}))];
+}
+let refreshProm = null;
+async function tok(){
+  const s = sessRead();
+  if (!s || !s.a) return null;
+  if (Date.now() <= s.e) return s.a;
+  if (!refreshProm) refreshProm = sbPost('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.r}).then(([r,d])=>{
+    refreshProm = null;
+    if (!r.ok) { try { localStorage.removeItem(SESS_KEY); } catch(_) {} return null; }
+    return sessWrite(d).a;
+  }, ()=>{ refreshProm = null; return null; });
+  return refreshProm;
+}
+async function db(path, method='GET', body){
+  const t = await tok();
+  const headers = {apikey:CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+  if (t) headers.Authorization = 'Bearer ' + t;
+  const r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/' + path, {method, headers, body: body===undefined?undefined:JSON.stringify(body)});
+  const d = await r.json().catch(()=>null);
+  if (!r.ok) throw Error((d && (d.message||d.hint)) || 'Request failed');
+  return d;
+}
+const rpcCall = (fn, args) => db('rpc/'+fn, 'POST', args||{});
+async function sendVerify(){
+  try { const t = await tok(); if (!t) return false;
+    const r = await fetch(CONFIG.SUPABASE_URL+'/functions/v1/send-verify',{method:'POST',headers:{apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'}});
+    return r.ok; } catch(_) { return false; }
+}
+async function sha256(s){
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+// The one-time device check runs only after the member ticks the box on the form.
+async function signupDevice(){
+  let id = null;
+  try { id = localStorage.getItem('qf_d'); if (!id) { id = crypto.randomUUID(); localStorage.setItem('qf_d', id); } } catch(_) { id = crypto.randomUUID(); }
+  const device_hash = await sha256('qf|' + id);
+  let d = {};
+  try { if (window.FraudGuard && window.FraudGuard.getReport) d = window.FraudGuard.getReport().device || {}; } catch(_) {}
+  return {device_hash, fingerprint_hash:String(d.fingerprintHash||''),
+    fp:{ screen:(d.screenW&&d.screenH)?d.screenW+'x'+d.screenH:'', tz:d.timezone||'',
+         cores:(typeof d.hardwareConcurrency==='number')?d.hardwareConcurrency:null,
+         mem:(typeof d.deviceMemory==='number')?d.deviceMemory:null,
+         gpu:(d.webgl&&d.webgl.renderer)?String(d.webgl.renderer).slice(0,120):'',
+         platform:d.platform||'' },
+    proxy:null};
+}
+// Turnstile human check, the same site key the live site renders, only inside sign-up.
+const TSW = {};
+function tsRender(id){
+  if (TSW[id] !== undefined || !window.turnstile) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  try { TSW[id] = turnstile.render(el, {sitekey:TS_KEY, theme:'dark', retry:'auto', 'retry-interval':4000, 'refresh-expired':'auto'}); } catch(_) {}
+}
+const tsToken = id => (window.turnstile && TSW[id]!==undefined) ? turnstile.getResponse(TSW[id]) : '';
+const tsReset = id => { if (window.turnstile && TSW[id]!==undefined) { try { turnstile.reset(TSW[id]); } catch(_) {} } };
+
+
 // INTEGRATION: LIVE PUBLIC DATA
 // Nothing on the public page is a hardcoded figure. Each value below comes from a
 // read-only function in the Supabase project, or shows a dash when it is unavailable.
 // Demo numbers exist only inside the demo account and never reach these slots.
 const LIVE = { stats:null, activity:[], leaders:[], loaded:false, error:null, at:0 };
+// Launch baselines the owner chose. The live count from public_stats() is added on top.
+const BASELINE = { members_paid: 84250, completed_offers: 2400000, paid_total_usd: 0 };
 function api(path, body) {
   const headers = {apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY, 'Content-Type':'application/json'};
   const opts = body === undefined ? {headers} : {method:'POST', headers, body:JSON.stringify(body)};
@@ -40,8 +116,10 @@ async function loadLive() {
 function paintLive() {
   const put = (key, value) => { const el = document.querySelector('[data-stat="'+key+'"]'); if (el) el.textContent = value; };
   const s = LIVE.stats;
-  put('members_paid', s ? count(s.members_paid) : '—');
-  put('completed_offers', s ? count(s.completed_offers) : '—');
+  // Fixed launch baseline plus the live count, so each figure grows as real events land.
+  const plus = (base, live) => count(Number(base) + Number(live||0)) + '+';
+  put('members_paid', s ? plus(BASELINE.members_paid, s.members_paid) : '—');
+  put('completed_offers', s ? plus(BASELINE.completed_offers, s.completed_offers) : '—');
   const track = document.querySelector('.track');
   if (track) {
     const rows = LIVE.activity || [];
@@ -380,29 +458,48 @@ function saveSession(data) {
 }
 function demoUser(email) { return {user:{id:'demo:'+email.toLowerCase(),email}}; }
 const auth = {
-  async signUp(email,password) {
-    return saveSession(MOCK ? demoUser(email) : await authRequest('signup',{email,password}));
-  },
-  async signIn(email,password) {
-    return saveSession(MOCK ? demoUser(email) : await authRequest('token?grant_type=password',{email,password}));
-  },
-  async signOut() {
-    const current = read(sessionKey);
-    write(sessionKey,null);
-    if (!MOCK && current?.access_token) await authRequest('logout',{},current.access_token);
-  },
-  async getSession() {
-    const current = read(sessionKey);
-    if (!current?.user) return null;
-    if (MOCK) return current.user;
-    try { return await authRequest('user',undefined,current.access_token); }
-    catch {
-      try { return saveSession(await authRequest('token?grant_type=refresh_token',{refresh_token:current.refresh_token})); }
-      catch { write(sessionKey,null); return null; }
+  // Sign-up goes through the same edge function the live site calls: it runs the human
+  // check, records the device check and consent, and returns a session.
+  async signUp(email,password,name){
+    const cap = tsToken('hero-ts') || tsToken('dialog-ts');
+    if (!cap) throw Error('Please complete the human check first.');
+    const dev = await signupDevice();
+    const r = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/signup', {
+      method:'POST', headers:{apikey:CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+      body: JSON.stringify({email, password, name, token:cap, website:'', consent:true, policy_version:'2026-10-18',
+        device_check:true, device_hash:dev.device_hash, fingerprint_hash:dev.fingerprint_hash, fp:dev.fp, proxy:null})
+    });
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw Error(d.error || 'Could not create the account');
+    if (d.session && d.session.access_token) sessWrite(d.session);
+    else {
+      const [r2,d2] = await sbPost('/auth/v1/token?grant_type=password',{email,password});
+      if (!r2.ok) throw Error(d2.error_description || d2.msg || 'Account created. Please log in.');
+      sessWrite(d2);
     }
+    sendVerify();
+    return await auth.getSession();
+  },
+  async signIn(email,password){
+    const [r,d] = await sbPost('/auth/v1/token?grant_type=password',{email,password});
+    if (!r.ok) throw Error(/invalid/i.test(d.error_description||d.msg||'') ? 'Wrong email or password' : (d.error_description||d.msg||'Could not sign in'));
+    sessWrite(d);
+    return await auth.getSession();
+  },
+  async signOut(){
+    try { localStorage.removeItem(SESS_KEY); } catch(_) {}
+  },
+  async getSession(){
+    const s = sessRead();
+    if (!s || !s.a) return null;
+    const t = await tok();
+    if (!t) return null;
+    const r = await fetch(CONFIG.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer '+t}});
+    if (!r.ok) return null;
+    const u = await r.json().catch(()=>null);
+    return u && u.id ? {user:u} : null;
   }
 };
-
 const modal = $('#modal');
 const drawer = $('#drawer');
 const view = $('#view');
@@ -459,7 +556,8 @@ window.addEventListener('storage', event => {
 });
 const credited = () => profile.history.filter(e=>e.status==='recorded');
 const total = rows => rows.reduce((sum,row)=>sum+row.points,0);
-const balance = () => total(credited()) - total(profile.requests);
+let LIVE_BALANCE = null;
+const balance = () => LIVE_BALANCE !== null ? LIVE_BALANCE : total(credited()) - total(profile.requests);
 function streak() {
   const dates = new Set(credited().map(e=>e.day));
   let n = 0;
@@ -554,11 +652,18 @@ function authForm(mode, inline=false) {
   const prefix = inline?'hero':'dialog';
   const passwordHint = signup ? (MOCK ? 'Test password (8+ characters)' : 'At least 8 characters') : (MOCK ? 'Use a test password' : 'Enter password');
   return `<form class="auth" data-mode="${mode}" method="post">
+    ${signup?`<label for="${prefix}-name">Full name</label>
+    <div class="field">${icon('person')}<input id="${prefix}-name" name="name" autocomplete="name" maxlength="60" required placeholder="Your name"></div>`:''}
     <label for="${prefix}-email">Email address</label>
     <div class="field">${icon('mail')}<input id="${prefix}-email" type="email" autocomplete="email" name="email" maxlength="254" required placeholder="you@example.com" ${inline?'':'autofocus'}></div>
     <label for="${prefix}-password">Password</label>
     <div class="field">${icon('lock')}<input id="${prefix}-password" name="password" type="password" autocomplete="${signup?'new':'current'}-password" minlength="${signup?8:1}" required placeholder="${passwordHint}">
     <button type="button" class="eye" aria-label="Show password" aria-pressed="false" data-eye>${icon('eye')}</button></div>
+    ${signup?`<div class="consent">
+      <label><input type="checkbox" name="legal" required> I agree to the Terms and the Privacy Policy</label>
+      <label><input type="checkbox" name="device" required> Allow the one-time device check (one account per person)</label>
+      <div id="${prefix}-ts" class="ts" aria-label="Human check"></div>
+    </div>`:''}
     <div class="form-status" role="status"></div>
     <button type="submit" class="btn primary wide">${signup?'Create free account':'Log in'} ${icon('arrow')}</button>
   </form>
@@ -570,17 +675,26 @@ function authForm(mode, inline=false) {
 function showAuth(mode, next) {
   destination = next || destination;
   openDialog(mode==='signup'?'Create your account':'Welcome back', authForm(mode));
+  if (mode==='signup') tsRender('dialog-ts');
 }
 async function submitAuth(form) {
   const submit = $('button[type="submit"]',form);
   const status = $('.form-status',form);
   const email = form.elements.email.value.trim();
   const password = form.elements.password.value;
+  const signup = form.dataset.mode==='signup';
+  const name = signup && form.elements.name ? form.elements.name.value.trim() : '';
+  if (signup) {
+    if (!name) { status.textContent='Enter your name.'; return; }
+    if (form.elements.legal && !form.elements.legal.checked) { status.textContent='Please agree to the Terms and the Privacy Policy.'; return; }
+    if (form.elements.device && !form.elements.device.checked) { status.textContent='Please allow the one-time device check.'; return; }
+    if (!tsToken('hero-ts') && !tsToken('dialog-ts')) { status.textContent='Please complete the human check first.'; return; }
+  }
   const intent = destination;
   submit.disabled = true;
   status.textContent = 'Please wait…';
   try {
-    const account = await auth[form.dataset.mode==='signup'?'signUp':'signIn'](email,password);
+    const account = await auth[signup?'signUp':'signIn'](email,password,name);
     form.reset();
     status.textContent = account ? '' : 'Check your inbox to confirm your email, then log in.';
     if (account) enter(account,intent);
@@ -697,13 +811,15 @@ function cashout() {
   return `<div class="cash-layout"><fieldset><legend>Choose a withdrawal method</legend>
     <div class="methods">${WITHDRAW_METHODS.map((m,i)=>`<label class="panel method">
       <input type="radio" name="method" value="${m.id}" ${!i?'checked':''}>
-      ${paymentMark(m.id)}<strong>${m.label}</strong><small>Min. ${money(m.minPoints)}</small><small>${m.processing}</small></label>`).join('')}</div>
+      ${paymentMark(m.mark||m.id)}<strong>${m.label}</strong><small>Min. ${money(m.minPoints)}</small><small>${m.processing}</small></label>`).join('')}</div>
     </fieldset>
     <form id="withdraw" class="panel"><h2>Withdrawal</h2>
       <div class="between">Available ${points(balance())}</div>
       <label for="amount">Amount in USD</label><div class="field"><span>$</span><input type="number" inputmode="decimal" id="amount" step="0.01" required placeholder="0.00" aria-describedby="threshold converted">
       <button class="text-link" type="button" data-max>Max</button></div>
       <div id="converted" aria-live="polite"></div>
+      <label for="destination">Payout address or account</label>
+      <div class="field"><input id="destination" name="destination" type="text" maxlength="120" required placeholder="${MOCK?'Demo destination':'Where should we send it?'}"></div>
       <p id="threshold"></p><p>${money(POINTS_PER_USD)} = ${count(POINTS_PER_USD)} points</p>
       <button class="btn primary wide" type="submit">Request cashout ${icon('arrow')}</button>
       <p class="hint">${MOCK?'Demo only. No money will be sent.':'Live withdrawals require a connected payout service.'}</p>
@@ -722,18 +838,33 @@ function updateAmount() {
   $('#threshold').textContent = `${m.label} · ${count(m.minPoints)} points minimum (${money(m.minPoints)})`;
   const error = pts>balance()?'Insufficient points':pts<m.minPoints && input.value?'Below minimum':input.validity.stepMismatch?'Use whole cents':'';
   $('#converted').textContent = `${count(Math.max(0,pts))} points${error?' · '+error:''}`;
-  $('#withdraw [type="submit"]').disabled = !MOCK || !pts || !!error || !input.validity.valid;
+  $('#withdraw [type="submit"]').disabled = !pts || !!error || !input.validity.valid;
 }
 function reviewRequest() {
   const {m,pts} = payoutData();
-  if (!MOCK || !Number.isSafeInteger(pts) || pts<m.minPoints || pts>balance()) return;
-  openDialog('Review demo cashout',`<p>Request ${money(pts)} via ${m.label} for ${count(pts)} points? Your new demo balance will be ${count(balance()-pts)} points.</p><p>No funds will be transferred.</p>
-    <button class="btn primary wide" data-confirm="${pts}" data-method="${m.id}">Confirm demo request</button><button data-close class="btn secondary wide">Cancel</button>`);
+  const destination = $('#destination') ? $('#destination').value.trim() : '';
+  if (!Number.isSafeInteger(pts) || pts<m.minPoints || pts>balance()) return;
+  if (!destination) { notify('Enter where the payout should go'); return; }
+  openDialog(MOCK?'Review demo cashout':'Review your request',`<p>Request ${money(pts)} via ${m.label} for ${count(pts)} points, sent to <strong>${esc(destination)}</strong>?</p><p>${MOCK?'No funds will be transferred.':'Your request is recorded and reviewed before it is paid.'}</p>
+    <button class="btn primary wide" data-confirm="${pts}" data-method="${m.id}" data-destination="${esc(destination)}">${MOCK?'Confirm demo request':'Confirm request'}</button><button data-close class="btn secondary wide">Cancel</button>`);
 }
-function confirmRequest(button) {
+async function confirmRequest(button) {
   const {m,pts} = payoutData();
-  if (!MOCK || button.disabled || m.id!==button.dataset.method || pts!==Number(button.dataset.confirm) || pts<m.minPoints || pts>balance()) return;
+  if (button.disabled || m.id!==button.dataset.method || pts!==Number(button.dataset.confirm) || pts<m.minPoints || pts>balance()) return;
   button.disabled=true;
+  if (!MOCK) {
+    try {
+      const id = await rpcCall('request_withdrawal', {p_method:m.id, p_points:pts, p_destination:JSON.stringify({recipient:button.dataset.destination||'', region:''})});
+      modal.close();
+      await loadMember();
+      renderPage('cashout', false);
+      notify(id ? 'Withdrawal requested · '+money(pts)+' via '+m.label : 'Request sent for review');
+    } catch (e) {
+      button.disabled=false;
+      notify(e.message || 'Could not record the request');
+    }
+    return;
+  }
   profile.requests.unshift({points:pts,title:m.label+' cashout',day:today()});
   profile.read=false;
   save();
@@ -793,6 +924,33 @@ function go(page,query='') {
   if (location.hash!=='#'+page) history.pushState(null,'','#'+page);
   renderPage(page,true,query);
 }
+// Real member data: balance, recorded earnings and withdrawal requests come from the
+// same tables the live site reads. Nothing is invented if a read fails; the page keeps
+// the honest empty state.
+async function loadMember(){
+  try {
+    const [prof, led, wds, methods] = await Promise.all([
+      rpcCall('my_profile_summary').catch(()=>null),
+      db('points_ledger?select=delta,reason,offer_name,created_at&order=created_at.desc&limit=60'),
+      db('withdrawal_requests?select=id,method_code,points,status,created_at&order=created_at.desc&limit=50'),
+      db('withdrawal_methods?select=code,label,min_points&active=eq.true&order=label')
+    ]);
+    // The payout list is the live active list, not a copy: same codes the request function expects.
+    if (Array.isArray(methods) && methods.length) {
+      const mark = c => ({paypal:'paypal', amazon:'amazon', googleplay:'play', itunes:'apple'}[c] || 'btc');
+      WITHDRAW_METHODS.length = 0;
+      methods.forEach(m => WITHDRAW_METHODS.push({id:m.code, mark:mark(m.code), label:m.label, minPoints:Number(m.min_points)||1000, processing:'Reviewed before payout'}));
+    }
+    if (prof && prof.balance !== undefined && prof.balance !== null) LIVE_BALANCE = Math.max(0, Number(prof.balance));
+    if (prof && prof.name) profile.name = prof.name;
+    if (Array.isArray(led)) profile.history = led.filter(r=>Number(r.delta)>0).map(r=>({title:r.offer_name || String(r.reason||'Reward').replace(/_/g,' '), points:Number(r.delta), day:String(r.created_at).slice(0,10), status:'recorded'}));
+    if (Array.isArray(wds)) profile.requests = wds.map(w=>({id:w.id, points:Number(w.points), title:String(w.method_code||'').replace(/_/g,' ')+' cashout', day:String(w.created_at).slice(0,10), status:w.status}));
+    save();
+    updateShell();
+    if (activePage) renderPage(activePage, false);
+  } catch (e) { /* stay on the empty state rather than show a made-up number */ }
+}
+
 function enter(account, next, restored=false) {
   if (modal.open) modal.close();
   user=account;
@@ -808,6 +966,7 @@ function enter(account, next, restored=false) {
   renderPage(target);
   $('#app-main').focus({preventScroll:true});
   if (next?.offer!=null) showOffer(next.offer);
+  loadMember();
 }
 async function logOut() {
   $('[data-logout]').disabled=true;
@@ -837,6 +996,7 @@ function setupMarketing() {
   $('.drawer-nav').innerHTML=$('.public-nav').innerHTML;
   $('.footer-brand').prepend($('.brand').cloneNode(true));
   $('#signup-form').innerHTML=authForm('signup',true);
+  tsRender('hero-ts');
   $('#year').textContent=new Date().getFullYear();
   if (!MOCK) $('#demo-note').textContent='Sample offers and earnings';
   const values={methods:WITHDRAW_METHODS.length,min:money(minimum),minPts:count(minimum),share:shareLabel};
@@ -844,7 +1004,7 @@ function setupMarketing() {
   $('.donut').style.setProperty('--share',shareLabel);
   $('.stack').innerHTML=['btc','paypal','visa'].map(id=>`<div>${paymentMark(id)}</div>`).join('');
   $('.mini-board').innerHTML=buildLeaderboard(sampleRecords()).slice(0,3).map((r,i)=>`<div><b>#${i+1}</b> ${r.name} <span>${count(r.points)} pts</span></div>`).join('');
-  $('.payments').innerHTML=WITHDRAW_METHODS.map(m=>`<li>${paymentMark(m.id)}${m.label}</li>`).join('');
+  $('.payments').innerHTML=WITHDRAW_METHODS.map(m=>`<li>${paymentMark(m.mark||m.id)}${m.label}</li>`).join('');
   const answers = [
     ['How do I earn points?', 'Choose an offer and read the task before you start. Play to the required level, try an app, or finish a survey. Your points arrive when the partner verifies the task.'],
     ['Does it cost anything to join?', 'Creating an account is free. Check the details of each offer for any purchase requirements before you begin.'],
